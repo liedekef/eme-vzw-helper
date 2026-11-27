@@ -5,25 +5,6 @@
 
     const { nonce, ajaxUrl, i18n } = emeVzw;
 
-    /* ════════════════════════════════════════════════════════════════
-     * HELP DIALOGS
-     * ════════════════════════════════════════════════════════════════ */
-    /*
-    document.querySelectorAll('dialog.vzw-help-dialog').forEach(function(dlg) {
-        dlg.addEventListener('click', function(e) {
-            if (e.target === dlg) dlg.close();
-        });
-    });
-    document.querySelectorAll('.vzw-help-btn').forEach(function(e) {
-        e.addEventListener('click', function(e) {
-            const targetId = e.target.dataset.id;
-            const helpDialog = document.getElementById(targetId);
-            helpDialog.showModal();
-            helpDialog.focus();
-            helpDialog.scrollTop = 0;
-        });
-    });
-    */
     /**
      * Bevestigingsdialog (vervangt window.confirm). Geeft een Promise<boolean>.
      * Esc, klik naast de dialog of "Annuleren" => false.
