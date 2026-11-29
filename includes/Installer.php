@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'emevzw_db_version';
-    const DB_VERSION        = '7';
+    const DB_VERSION        = '8';
 
     /**
      * Activation hook. WordPress calls it once, also for a network activation
@@ -110,6 +110,14 @@ class Installer {
         if ( $current_version < 7 ) {
             eme_maybe_drop_column("{$wpdb->prefix}emevzw_board",'mandate_duration');
         }
+
+        if ( $current_version < 8 ) {
+            $table  = "{$wpdb->prefix}emevzw_board";
+            $columns = $wpdb->get_col( "DESCRIBE `$table`", 0 ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            if ( ! in_array( 'person_id', $columns, true ) ) {
+                $wpdb->query( "ALTER TABLE `$table` ADD COLUMN person_id BIGINT UNSIGNED DEFAULT NULL AFTER id, ADD KEY idx_person_id (person_id)" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
+        }
     }
 
     public static function deactivate( bool $network_deactivating = false ): void {
@@ -168,6 +176,7 @@ class Installer {
         // ── Board members (bestuurders) ──────────────────────────────────
         $wpdb->query( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}emevzw_board (
             id                  INT UNSIGNED    NOT NULL AUTO_INCREMENT,
+            person_id           BIGINT UNSIGNED          DEFAULT NULL,
             first_name          VARCHAR(80)     NOT NULL DEFAULT '',
             last_name           VARCHAR(80)     NOT NULL DEFAULT '',
             birth_place         VARCHAR(100)    NOT NULL DEFAULT '',
@@ -196,7 +205,8 @@ class Installer {
             created_at          DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at          DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
-            KEY idx_active (is_active)
+            KEY idx_active (is_active),
+            KEY idx_person_id (person_id)
         ) $charset;" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
         // ── Checklist answers (per fiscal year) ──────────────────────────

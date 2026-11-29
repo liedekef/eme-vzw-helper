@@ -3,6 +3,7 @@
 defined( 'ABSPATH' ) || exit;
 $config = EMEVzw\Config::get();
 $emevzw_helper_delete_on_uninstall = get_option('emevzw_helper_delete_on_uninstall');
+$eme_groups = EMEVzw\EmeSync::group_options();
 ?>
 <div class="wrap vzw-wrap">
 <h1><?php esc_html_e( 'Instellingen VZW', 'eme-vzw-helper' ); ?></h1>
@@ -187,6 +188,27 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
         <label><?php esc_html_e( 'E-mail voor herinneringen', 'eme-vzw-helper' ); ?></label>
         <input type="email" name="notification_email" value="<?php echo esc_attr( $config->notification_email ?? '' ); ?>">
         <span class="description"><?php esc_html_e( 'Herinneringen worden max 1 keer per week verstuurd.', 'eme-vzw-helper' ); ?></span>
+    </div>
+</div>
+
+<h3><?php esc_html_e( 'Koppeling met Events Made Easy', 'eme-vzw-helper' ); ?></h3>
+<div class="vzw-row">
+    <div class="vzw-field" style="flex:2">
+        <label>
+            <input type="checkbox" name="board_sync_enabled" value="1" <?php echo checked( 1, (int) ( $config->board_sync_enabled ?? 0 ), false ); ?>>
+            <?php esc_html_e( 'Actieve bestuurders met een EME-groep syncen', 'eme-vzw-helper' ); ?>
+        </label>
+        <span class="description"><?php esc_html_e( 'De helper is de bron: enkel actieve bestuurders met een gekoppelde EME-persoon komen in de groep. Bij elke wijziging worden toevoegingen en verwijderingen automatisch doorgevoerd. Rechtspersonen blijven buiten de groep.', 'eme-vzw-helper' ); ?></span>
+    </div>
+    <div class="vzw-field">
+        <label><?php esc_html_e( 'Doelgroep in EME', 'eme-vzw-helper' ); ?></label>
+        <select name="board_sync_group_id">
+            <option value="0"><?php esc_html_e( '— Geen —', 'eme-vzw-helper' ); ?></option>
+            <?php foreach ( $eme_groups as $group ): ?>
+            <option value="<?php echo (int) $group['group_id']; ?>" <?php echo selected( (int) ( $config->board_sync_group_id ?? 0 ), (int) $group['group_id'], false ); ?>><?php echo esc_html( $group['name'] ); ?></option>
+            <?php endforeach; ?>
+        </select>
+        <span class="description"><?php esc_html_e( 'Enkel statische groepen. De gekozen groep wordt door de helper beheerd: wie niet in de sync zit, wordt verwijderd. Bij een andere keuze blijft de vorige groep ongewijzigd.', 'eme-vzw-helper' ); ?></span>
     </div>
 </div>
 

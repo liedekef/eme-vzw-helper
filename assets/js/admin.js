@@ -505,6 +505,102 @@
         });
     }
 
+    function handleFindLinks(btn) {
+        const container = document.getElementById('vzw-link-suggestions');
+        if (!container) return;
+        btn.disabled = true;
+        container.textContent = i18n.link_search;
+        ajax('eme_vzw_suggest_board_links', {}, function(data) {
+            btn.disabled = false;
+            container.textContent = '';
+            const items = data?.items || [];
+            if (!items.length) {
+                container.textContent = i18n.link_none;
+                return;
+            }
+            const table = document.createElement('table');
+            const headRow = document.createElement('tr');
+            [i18n.link_board, i18n.link_candidate].forEach(function(label) {
+                const th = document.createElement('th');
+                th.textContent = label;
+                headRow.appendChild(th);
+            });
+            const thead = document.createElement('thead');
+            thead.appendChild(headRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            items.forEach(function(item) {
+                const row = document.createElement('tr');
+                const nameCell = document.createElement('td');
+                nameCell.textContent = item.board_name;
+                row.appendChild(nameCell);
+                const choiceCell = document.createElement('td');
+                item.choices.forEach(function(choice) {
+                    const label = document.createElement('label');
+                    label.style.display = 'block';
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = 'vzw_link_' + item.board_id;
+                    radio.value = choice.person_id;
+                    radio.dataset.boardId = item.board_id;
+                    radio.className = 'vzw-link-choice';
+                    label.appendChild(radio);
+                    label.appendChild(document.createTextNode(' ' + choice.label));
+                    choiceCell.appendChild(label);
+                });
+                row.appendChild(choiceCell);
+                tbody.appendChild(row);
+            });
+            table.appendChild(tbody);
+            container.appendChild(table);
+
+            const confirm = document.createElement('button');
+            confirm.type = 'button';
+            confirm.className = 'button button-primary vzw-confirm-links';
+            confirm.textContent = i18n.link_confirm;
+            container.appendChild(confirm);
+        }, function(msg) {
+            btn.disabled = false;
+            container.textContent = msg;
+        });
+    }
+
+    function handleConfirmLinks(btn) {
+        const selected = Array.from(document.querySelectorAll('.vzw-link-choice:checked'));
+        if (!selected.length) {
+            alert(i18n.link_select);
+            return;
+        }
+        const links = selected.map(function(radio) {
+            return { board_id: radio.dataset.boardId, person_id: radio.value };
+        });
+        btn.disabled = true;
+        ajax('eme_vzw_confirm_board_links', { links: links }, function(data) {
+            btn.disabled = false;
+            const result = document.getElementById('vzw-sync-result');
+            if (result) result.textContent = i18n.link_saved.replace('%d', data?.linked ?? 0);
+            const box = document.getElementById('vzw-link-suggestions');
+            if (box) box.textContent = '';
+            setTimeout(function() { location.reload(); }, 600);
+        }, function(msg) {
+            btn.disabled = false;
+            alert(msg);
+        });
+    }
+
+    function handleSyncGroup(btn) {
+        const result = document.getElementById('vzw-sync-result');
+        btn.disabled = true;
+        ajax('eme_vzw_sync_board_group', {}, function(data) {
+            btn.disabled = false;
+            if (result) result.textContent = i18n.sync_done.replace('%d', data?.members ?? 0);
+        }, function(msg) {
+            btn.disabled = false;
+            if (result) result.textContent = msg;
+        });
+    }
+
     /* ── Single delegated click handler ──────────────────────────── */
     const clickHandlers = {
         'vzw-status-btn':       handleStatusBtn,
@@ -517,6 +613,9 @@
         'vzw-delete-board':     handleDeleteBoard,
         'vzw-reactivate-board': handleReactivateBoard,
         'vzw-purge-board':      handlePurgeBoard,
+        'vzw-find-links':       handleFindLinks,
+        'vzw-confirm-links':    handleConfirmLinks,
+        'vzw-sync-group':       handleSyncGroup,
     };
     document.addEventListener('click', function(e) {
         for (const [cls, handler] of Object.entries(clickHandlers)) {
@@ -578,6 +677,12 @@
             const naturalFields = document.getElementById('natural-person-fields');
             if (legalFields) legalFields.style.display = this.checked ? 'block' : 'none';
             if (naturalFields) naturalFields.style.display = this.checked ? 'none' : 'block';
+            if (this.checked) {
+                const personId = document.getElementById('vzw_person_id');
+                const picker = document.getElementById('choose_eme_person');
+                if (personId) personId.value = '0';
+                if (picker) picker.value = '';
+            }
         });
     }
 
@@ -652,6 +757,8 @@
             };
         },
         onItemAdd: function(value, text) {
+            const personId = document.getElementById('vzw_person_id');
+            if (personId) personId.value = value;
             // first hide all personal info, then show informational info on the selected person
             // Read extra fields stored on the <option> by SnapSelect
             const opt = this.querySelector(`option[value="${value}"]`);
@@ -675,6 +782,10 @@
             if (address2)   { address2.value   = opt?.dataset.address2   || '';}
             if (zip)        { zip.value        = opt?.dataset.zip        || '';}
             if (city)       { city.value       = opt?.dataset.city       || '';}
+        },
+        onItemDelete: function() {
+            const personId = document.getElementById('vzw_person_id');
+            if (personId) personId.value = '0';
         }
     });
 

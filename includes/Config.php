@@ -89,7 +89,7 @@ class Config {
             'notification_email' => '',
             'vat_liable'         => 0,
         ];
-        return (object) wp_parse_args( get_option( self::OPTION_NAME, [] ), $defaults );
+        return (object) wp_parse_args( get_option( self::OPTION_NAME, [] ), array_merge( $defaults, EmeSync::defaults() ) );
     }
 
     public static function get_active_board_members(): array {
@@ -192,14 +192,18 @@ class Config {
             'board_mandate_end'    => ! empty( $data['board_mandate_end'] ) ? eme_sanitize_request( $data['board_mandate_end'] ) : null,
             'notification_email'   => eme_sanitize_email( $data['notification_email'] ?? '' ),
             'vat_liable'           => (int) (bool) ( $data['vat_liable'] ?? 0 ),
+            'board_sync_enabled'   => (int) (bool) ( $data['board_sync_enabled'] ?? 0 ),
+            'board_sync_group_id'  => (int) ( $data['board_sync_group_id'] ?? 0 ),
         ];
 
         update_option( self::OPTION_NAME, $row );
+        EmeSync::sync_to_group();
         return 1;
     }
 
     public static function save_board_member( array $data ): int|\WP_Error {
         global $wpdb;
+        $id = isset( $data['id'] ) ? (int) $data['id'] : 0;
         $row = [
 
             'first_name'           => eme_sanitize_request( $data['first_name'] ?? '' ),
@@ -228,13 +232,33 @@ class Config {
             'legal_representative' => eme_sanitize_request( $data['legal_representative'] ?? '' ),
             'notes'                => eme_sanitize_request( $data['notes'] ?? '' ),
         ];
-        $id = isset( $data['id'] ) ? (int) $data['id'] : 0;
+
+        // De koppeling wordt enkel aangepast als het veld effectief werd meegestuurd.
+        if ( array_key_exists( 'person_id', $data ) ) {
+            $person_id = (int) eme_sanitize_request( $data['person_id'] );
+            if ( $person_id && function_exists( 'eme_get_person' ) && ! eme_get_person( $person_id ) ) {
+                $person_id = 0;
+            }
+            if ( $person_id && $id > 0 ) {
+                $other = $wpdb->get_var( $wpdb->prepare(
+                    "SELECT id FROM `{$wpdb->prefix}emevzw_board` WHERE person_id = %d AND id != %d LIMIT 1", //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                    $person_id,
+                    $id
+                ) );
+                if ( $other ) $person_id = 0;
+            }
+            $row['person_id'] = ( $person_id && ! $row['is_legal_entity'] ) ? $person_id : null;
+        }
+
         if ( $id > 0 ) {
             $wpdb->update( $wpdb->prefix . 'emevzw_board', $row, [ 'id' => $id ], null, [ '%d' ] );
+            EmeSync::sync_to_group();
             return $id;
         }
         $wpdb->insert( $wpdb->prefix . 'emevzw_board', $row );
-        return (int) $wpdb->insert_id;
+        $new_id = (int) $wpdb->insert_id;
+        EmeSync::sync_to_group();
+        return $new_id;
     }
 
     public static function ajax_save(): void {
@@ -261,6 +285,7 @@ class Config {
             [ 'is_active' => 0 ],
             [ 'id' => (int) eme_sanitize_request( $_POST['id'] ?? 0 ) ] //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         );
+        EmeSync::sync_to_group();
         wp_send_json_success();
     }
 
@@ -277,6 +302,7 @@ class Config {
             wp_send_json_error( 'Kan enkel inactieve bestuurders definitief verwijderen.' );
         }
         $wpdb->delete( $wpdb->prefix . 'emevzw_board', [ 'id' => $id ], [ '%d' ] );
+        EmeSync::sync_to_group();
         wp_send_json_success();
     }
 

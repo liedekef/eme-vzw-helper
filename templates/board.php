@@ -23,11 +23,17 @@ $function_titles  = EMEVzw\Config::function_titles();
     $mandate  = $mandate_end ? date_i18n( 'd/m/Y', strtotime( $mandate_end ) ) : '—';
     $expired  = $mandate_end && $mandate_end < current_time( 'Y-m-d' );
     $automatic  = empty($m->end_date) && !empty($mandate_end);
+    $sync_diffs = EMEVzw\EmeSync::deviations( $m );
 ?>
 <div class="vzw-board-card" style="<?php echo $expired ? 'border-color:#d63638' : ''; ?>">
     <div class="avatar"><?php echo esc_html( $initials ); ?></div>
     <h4><?php echo esc_html( $m->last_name . ' ' . $m->first_name ); ?></h4>
     <span class="role-badge"><?php echo esc_html( EMEVzw\Config::legal_capacity_label($m->legal_capacity) ); ?><?php echo $m->function_title ? ' · ' . esc_html( EMEVzw\Config::function_title_label($m->function_title) ) : ''; ?></span>
+    <?php if ( $m->person_id ): ?>
+    <span class="vzw-sync-badge <?php echo $sync_diffs ? 'vzw-sync-warning' : ''; ?>" <?php echo $sync_diffs ? 'title="' . esc_attr( sprintf( /* translators: %s: differing fields */ __( 'Wijkt af van EME: %s', 'eme-vzw-helper' ), implode( ', ', $sync_diffs ) ) ) . '"' : ''; ?>>
+        <?php echo $sync_diffs ? esc_html__( 'Afwijking EME', 'eme-vzw-helper' ) : esc_html__( 'EME gekoppeld', 'eme-vzw-helper' ); ?>
+    </span>
+    <?php endif; ?>
     <div class="meta">
         <?php if ( $m->email ): ?>
         <div><?php echo esc_html( $m->email ); ?></div>
@@ -63,12 +69,18 @@ $function_titles  = EMEVzw\Config::function_titles();
 <?php foreach ( $members_inactive as $m ):
     $initials = strtoupper( mb_substr( $m->first_name, 0, 1 ) . mb_substr( $m->last_name, 0, 1 ) );
     $display_name = $m->is_legal_entity ? esc_html( $m->legal_name ) : esc_html( $m->last_name . ' ' . $m->first_name );
+    $sync_diffs = EMEVzw\EmeSync::deviations( $m );
 ?>
 <div class="vzw-board-card" style="opacity:0.6;border-style:dashed">
     <div class="avatar" style="background:#999"><?php echo esc_html( $initials ); ?></div>
     <h4><?php echo esc_html( $display_name ); ?></h4>
     <?php if ( $m->legal_capacity ): ?>
     <span class="role-badge" style="background:#999"><?php echo esc_html( $m->legal_capacity ); ?><?php echo $m->function_title ? ' · ' . esc_html( $m->function_title ) : ''; ?></span>
+    <?php endif; ?>
+    <?php if ( $m->person_id ): ?>
+    <span class="vzw-sync-badge <?php echo $sync_diffs ? 'vzw-sync-warning' : ''; ?>" <?php echo $sync_diffs ? 'title="' . esc_attr( sprintf( /* translators: %s: differing fields */ __( 'Wijkt af van EME: %s', 'eme-vzw-helper' ), implode( ', ', $sync_diffs ) ) ) . '"' : ''; ?>>
+        <?php echo $sync_diffs ? esc_html__( 'Afwijking EME', 'eme-vzw-helper' ) : esc_html__( 'EME gekoppeld', 'eme-vzw-helper' ); ?>
+    </span>
     <?php endif; ?>
     <div class="meta">
         <?php if ( $m->end_date ): ?>
@@ -85,19 +97,42 @@ $function_titles  = EMEVzw\Config::function_titles();
 </div>
 <?php endif; ?>
 
+<!-- EME linking / one-way sync -->
+<?php $sync_config = EMEVzw\Config::get(); ?>
+<div class="vzw-form-box" id="vzw-eme-sync">
+<h2><?php esc_html_e( 'Koppeling met Events Made Easy', 'eme-vzw-helper' ); ?></h2>
+<p class="description"><?php esc_html_e( 'Zoek eenmalig EME-persoonen op via naam en e-mail. Koppelingen worden enkel bewaard nadat je ze expliciet bevestigt. Adres, e-mail en telefoon blijven gekopieerd in het bestuur en worden nooit automatisch overschreven.', 'eme-vzw-helper' ); ?></p>
+<p>
+    <button type="button" class="button" id="vzw-find-links"><?php esc_html_e( 'Zoek EME-koppelingen', 'eme-vzw-helper' ); ?></button>
+    <button type="button" class="button" id="vzw-sync-group" <?php echo disabled( ! $sync_config->board_sync_enabled || ! $sync_config->board_sync_group_id, true, false ); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php esc_html_e( 'Sync bestuur naar EME-groep', 'eme-vzw-helper' ); ?></button>
+</p>
+<div id="vzw-link-suggestions"></div>
+<p id="vzw-sync-result" class="description"></p>
+</div>
+
 <!-- Add / Edit form -->
 <div class="vzw-form-box">
 <h2><?php echo $edit_m ? esc_html__( 'Bestuurder bewerken', 'eme-vzw-helper' ) : esc_html__( 'Bestuurder toevoegen', 'eme-vzw-helper' ); ?></h2>
 <form id="vzw-board-form">
 <input type="hidden" name="id" value="<?php echo $edit_m ? (int) $edit_m->id : 0; ?>">
 <input type="hidden" name="is_active" value="<?php echo $edit_m ? (int) $edit_m->is_active : 1; ?>">
+<input type="hidden" id="vzw_person_id" name="person_id" value="<?php echo $edit_m ? (int) ( $edit_m->person_id ?? 0 ) : 0; ?>">
 
-<?php if (!$edit_m): ?>
+<?php if ( ! $edit_m || ! $edit_m->is_legal_entity ): ?>
+<?php
+$linked_person = ( $edit_m && ! empty( $edit_m->person_id ) && function_exists( 'eme_get_person' ) )
+    ? eme_get_person( (int) $edit_m->person_id )
+    : null;
+?>
 <select id='choose_eme_person' name='choose_eme_person'
-    data-placeholder="<?php esc_attr_e( 'Select a person', 'eme-vzw-helper' ); ?>"
+    data-placeholder="<?php esc_attr_e( 'Zoek een bestaande persoon uit Events Made Easy', 'eme-vzw-helper' ); ?>"
     class="emevzw_snapselect_searchemeperson">
+    <?php if ( $linked_person ): ?>
+    <option value="<?php echo (int) $linked_person['person_id']; ?>" selected><?php echo esc_html( trim( ( $linked_person['firstname'] ?? '' ) . ' ' . ( $linked_person['lastname'] ?? '' ) . ' — ' . ( $linked_person['email'] ?? '' ) ) ); ?></option>
+    <?php endif; ?>
 </select>
-<?php endif;?>
+<span class="description"><?php esc_html_e( 'Optioneel. De gekozen EME-persoon wordt enkel gebruikt voor de koppeling en de groeps-sync; de velden hieronder blijven de bron voor het bestuur.', 'eme-vzw-helper' ); ?></span>
+<?php endif; ?>
 <div class="vzw-row">
     <div class="vzw-field">
         <label><?php esc_html_e( 'Rechtspersoon?', 'eme-vzw-helper' ); ?></label>

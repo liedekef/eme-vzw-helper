@@ -40,6 +40,7 @@ function eme_vzw_helper_init(): void {
     }
     EMEVzw\Admin\Menu::init();
     EMEVzw\Config::init();
+    EMEVzw\EmeSync::init();
     EMEVzw\Checklist::init();
     EMEVzw\Publications::init();
     EMEVzw\Notifications::init();
