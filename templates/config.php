@@ -191,27 +191,6 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
     </div>
 </div>
 
-<h3><?php esc_html_e( 'Koppeling met Events Made Easy', 'eme-vzw-helper' ); ?></h3>
-<div class="vzw-row">
-    <div class="vzw-field" style="flex:2">
-        <label>
-            <input type="checkbox" name="board_sync_enabled" value="1" <?php echo checked( 1, (int) ( $config->board_sync_enabled ?? 0 ), false ); ?>>
-            <?php esc_html_e( 'Actieve bestuurders met een EME-groep syncen', 'eme-vzw-helper' ); ?>
-        </label>
-        <span class="description"><?php esc_html_e( 'De helper is de bron: enkel actieve bestuurders met een gekoppelde EME-persoon komen in de groep. Bij elke wijziging worden toevoegingen en verwijderingen automatisch doorgevoerd. Rechtspersonen blijven buiten de groep.', 'eme-vzw-helper' ); ?></span>
-    </div>
-    <div class="vzw-field">
-        <label><?php esc_html_e( 'Doelgroep in EME', 'eme-vzw-helper' ); ?></label>
-        <select name="board_sync_group_id">
-            <option value="0"><?php esc_html_e( '— Geen —', 'eme-vzw-helper' ); ?></option>
-            <?php foreach ( $eme_groups as $group ): ?>
-            <option value="<?php echo (int) $group['group_id']; ?>" <?php echo selected( (int) ( $config->board_sync_group_id ?? 0 ), (int) $group['group_id'], false ); ?>><?php echo esc_html( $group['name'] ); ?></option>
-            <?php endforeach; ?>
-        </select>
-        <span class="description"><?php esc_html_e( 'Enkel statische groepen. De gekozen groep wordt door de helper beheerd: wie niet in de sync zit, wordt verwijderd. Bij een andere keuze blijft de vorige groep ongewijzigd.', 'eme-vzw-helper' ); ?></span>
-    </div>
-</div>
-
 <h3><?php esc_html_e( 'Vrijwilligersvergoedingen', 'eme-vzw-helper' ); ?></h3>
 <div class="vzw-row">
     <div class="vzw-field">
@@ -233,6 +212,28 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
         <span class="description"><?php esc_html_e( 'Vrij te kiezen (bv. een pagina van je sociaal secretariaat of van de overheid).', 'eme-vzw-helper' ); ?></span>
     </div>
 </div>
+
+<fieldset style="border: 1px solid; padding: 0px 10px;">
+<h3><?php esc_html_e( 'Koppeling met Events Made Easy', 'eme-vzw-helper' ); ?></h3>
+<div class="vzw-row">
+    <div class="vzw-field" style="flex:2">
+        <label>
+            <input type="checkbox" name="board_sync_enabled" value="1" <?php echo checked( 1, (int) ( $config->board_sync_enabled ?? 0 ), false ); ?>>
+            <?php esc_html_e( 'Actieve bestuurders met een EME-groep syncen', 'eme-vzw-helper' ); ?>
+        </label>
+        <span class="description"><?php esc_html_e( 'De helper is de bron: enkel actieve bestuurders met een gekoppelde EME-persoon komen in de groep. Bij elke wijziging worden toevoegingen en verwijderingen automatisch doorgevoerd. Rechtspersonen blijven buiten de groep.', 'eme-vzw-helper' ); ?></span>
+    </div>
+    <div class="vzw-field">
+        <label><?php esc_html_e( 'Doelgroep in EME', 'eme-vzw-helper' ); ?></label>
+        <select name="board_sync_group_id">
+            <option value="0"><?php esc_html_e( '— Geen —', 'eme-vzw-helper' ); ?></option>
+            <?php foreach ( $eme_groups as $group ): ?>
+            <option value="<?php echo (int) $group['group_id']; ?>" <?php echo selected( (int) ( $config->board_sync_group_id ?? 0 ), (int) $group['group_id'], false ); ?>><?php echo esc_html( $group['name'] ); ?></option>
+            <?php endforeach; ?>
+        </select>
+        <span class="description"><?php esc_html_e( 'Enkel statische groepen. De gekozen groep wordt door de helper beheerd: wie niet in de sync zit, wordt verwijderd. Bij een andere keuze blijft de vorige groep ongewijzigd.', 'eme-vzw-helper' ); ?></span>
+    </div>
+</div>
 <div class="vzw-row">
     <div class="vzw-field">
         <label><?php esc_html_e( 'EME-groep van de vrijwilligers (optioneel)', 'eme-vzw-helper' ); ?></label>
@@ -245,7 +246,7 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
         <span class="description"><?php esc_html_e( 'Enkel om te waarschuwen als iemand een vergoeding krijgt maar niet in deze groep zit. Er wordt niets naar EME geschreven.', 'eme-vzw-helper' ); ?></span>
     </div>
     <div class="vzw-field" style="flex:2">
-        <label><?php esc_html_e( 'Taakinschrijvingen importeren uit deze event-categorieën', 'eme-vzw-helper' ); ?></label>
+        <label><?php esc_html_e( 'Taakinschrijvingen van vrijwilligers importeren uit deze event-categorieën', 'eme-vzw-helper' ); ?></label>
         <?php $vol_cats = array_map( 'intval', (array) ( $config->vol_task_categories ?? [] ) ); ?>
         <?php foreach ( eme_get_categories() as $cat ): ?>
         <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px">
@@ -256,8 +257,9 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
         <span class="description"><?php esc_html_e( 'Alleen taken van events in de aangevinkte categorieën kunnen als voorstel geïmporteerd worden. Niets aangevinkt = geen import.', 'eme-vzw-helper' ); ?></span>
     </div>
 </div>
+</fieldset>
 
-<div class="vzw-row" style="border: 1px solid #d63638; padding: 10px;">
+<div class="vzw-row" style="border: 1px solid #d63638; padding: 10px; margin-top: 10px;">
     <div class="vzw-field">
     <h2 style="color:#d63638"><?php esc_html_e( 'Gevaarzone', 'eme-vzw-helper' ); ?></h2>
     <label><?php esc_html_e( 'Data verwijderen bij deactivatie', 'eme-vzw-helper' ); ?></label>

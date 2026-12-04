@@ -183,11 +183,6 @@ class Volunteers {
         ) );
     }
 
-    public static function categories(): array {
-        global $wpdb;
-        return $wpdb->get_col( 'SELECT DISTINCT category FROM ' . self::table() . " WHERE category <> '' ORDER BY category" );
-    }
-
     /** Which of $person_ids are member of the EME group (setting vol_group_id). */
     public static function persons_in_group( array $person_ids, int $group_id ): array {
         global $wpdb;
@@ -245,13 +240,11 @@ class Volunteers {
             }
         }
 
-        $category = mb_substr( (string) eme_sanitize_request( $_POST['category'] ?? '' ), 0, 80 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         $label    = mb_substr( (string) eme_sanitize_request( $_POST['label'] ?? '' ), 0, 150 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         foreach ( $persons as $i => $pid ) {
             $wpdb->insert( self::table(), [
                 'person_id'   => $pid,
                 'person_name' => mb_substr( $names[ $pid ], 0, 160 ),
-                'category'    => $category,
                 'label'       => $label,
                 'start_date'  => $start,
                 'end_date'    => $end ?: null,
@@ -334,11 +327,10 @@ class Volunteers {
                 continue;
             }
             $ok = $wpdb->query( $wpdb->prepare(
-                'INSERT IGNORE INTO ' . self::table() . ' (person_id, person_name, category, label, start_date, end_date, amount, status, task_signup_id, created_by)
-                 VALUES (%d, %s, %s, %s, %s, %s, 0, %s, %d, %d)',
+                'INSERT IGNORE INTO ' . self::table() . ' (person_id, person_name, label, start_date, end_date, amount, status, task_signup_id, created_by)
+                 VALUES (%d, %s, %s, %s, %s, 0, %s, %d, %d)',
                 $r->person_id,
                 mb_substr( trim( $r->firstname . ' ' . $r->lastname ), 0, 160 ),
-                __( 'Taak', 'eme-vzw-helper' ),
                 mb_substr( eme_translate( $r->event_name ) . ' – ' . $r->task_name, 0, 150 ),
                 $start,
                 ( $end && $end !== $start ) ? $end : $start,
@@ -372,11 +364,10 @@ class Volunteers {
         header( 'Content-Disposition: attachment; filename="vrijwilligersvergoedingen-' . $year . '.csv"' );
         $out = fopen( 'php://output', 'w' );
         fwrite( $out, "\xEF\xBB\xBF" ); // BOM, so Excel reads UTF-8
-        fputcsv( $out, [ 'Naam', 'Categorie', 'Omschrijving', 'Begindatum', 'Einddatum', 'Bedrag (EUR)' ], ';', '"', '' );
+        fputcsv( $out, [ 'Naam', 'Omschrijving', 'Begindatum', 'Einddatum', 'Bedrag (EUR)' ], ';', '"', '' );
         foreach ( $rows as $r ) {
             fputcsv( $out, [
                 self::csv_safe( $r->person_name ),
-                self::csv_safe( $r->category ),
                 self::csv_safe( $r->label ),
                 $r->start_date,
                 $r->end_date ?: '',

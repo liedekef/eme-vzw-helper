@@ -267,7 +267,6 @@ class Installer {
             id              INT UNSIGNED    NOT NULL AUTO_INCREMENT,
             person_id       INT UNSIGNED    NOT NULL,
             person_name     VARCHAR(160)    NOT NULL DEFAULT '',
-            category        VARCHAR(80)     NOT NULL DEFAULT '',
             label           VARCHAR(150)    NOT NULL DEFAULT '',
             start_date      DATE            NOT NULL,
             end_date        DATE                     DEFAULT NULL,

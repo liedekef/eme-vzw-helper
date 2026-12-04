@@ -115,13 +115,12 @@ $this_year = (int) current_time( 'Y' );
 <h2 style="margin-top:28px"><?php esc_html_e( 'Register', 'eme-vzw-helper' ); ?></h2>
 <?php if ( $rows ): ?>
 <table class="widefat striped" style="max-width:900px">
-<thead><tr><th><?php esc_html_e( 'Datum', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Vrijwilliger', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Categorie', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Omschrijving', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Bedrag', 'eme-vzw-helper' ); ?></th><th></th></tr></thead>
+<thead><tr><th><?php esc_html_e( 'Datum', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Vrijwilliger', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Omschrijving', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Bedrag', 'eme-vzw-helper' ); ?></th><th></th></tr></thead>
 <tbody>
 <?php foreach ( $rows as $r ): ?>
 <tr>
     <td><?php echo esc_html( date_i18n( 'd/m/Y', strtotime( $r->start_date ) ) ); ?><?php echo ( $r->end_date && $r->end_date !== $r->start_date ) ? ' – ' . esc_html( date_i18n( 'd/m/Y', strtotime( $r->end_date ) ) ) : ''; ?></td>
     <td><?php echo esc_html( $r->person_name ); ?></td>
-    <td><?php echo esc_html( $r->category ); ?></td>
     <td><?php echo esc_html( $r->label ); ?></td>
     <td><?php echo esc_html( $money( $r->amount ) ); ?></td>
     <td><button type="button" class="button button-small vzw-vol-delete" data-confirm="1" data-id="<?php echo (int) $r->id; ?>"><?php esc_html_e( 'Verwijder', 'eme-vzw-helper' ); ?></button></td>
@@ -144,11 +143,6 @@ $this_year = (int) current_time( 'Y' );
     </div>
 </div>
 <div class="vzw-row">
-    <div class="vzw-field">
-        <label><?php esc_html_e( 'Categorie', 'eme-vzw-helper' ); ?></label>
-        <input type="text" name="category" maxlength="80" list="vzw-vol-categories">
-        <datalist id="vzw-vol-categories"><?php foreach ( Volunteers::categories() as $c ): ?><option value="<?php echo esc_attr( $c ); ?>"><?php endforeach; ?></datalist>
-    </div>
     <div class="vzw-field" style="flex:2">
         <label><?php esc_html_e( 'Omschrijving (activiteit, taak, event, ...)', 'eme-vzw-helper' ); ?></label>
         <input type="text" name="label" maxlength="150">
