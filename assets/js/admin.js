@@ -601,6 +601,43 @@
         });
     }
 
+    /* ── Vrijwilligersvergoedingen ───────────────────────────────── */
+
+    // Send a request; when the server reports exceeded ceilings, ask once and resend with force=1.
+    function volPost(action, data, onDone) {
+        ajax(action, data, onDone, function(err) {
+            if (err && typeof err === 'object' && Array.isArray(err.confirm)) {
+                vzwConfirm(err.confirm.join('\n') + '\n\n' + i18n.vol_over_limit, { confirmLabel: i18n.vol_save_anyway, danger: true })
+                    .then(ok => { if (ok) ajax(action, { ...data, force: 1 }, onDone); });
+            } else {
+                alert(err);
+            }
+        });
+    }
+
+    function handleVolConfirm(btn) {
+        const row = btn.closest('tr');
+        const amount = row.querySelector('.vzw-vol-amount').value;
+        volPost('eme_vzw_confirm_vol', { id: btn.dataset.id, amount }, () => location.reload());
+    }
+
+    async function handleVolDelete(btn) {
+        if (btn.dataset.confirm && !(await vzwConfirm(i18n.vol_confirm_delete, { danger: true }))) return;
+        ajax('eme_vzw_delete_vol', { id: btn.dataset.id }, () => location.reload());
+    }
+
+    function handleVolImport(btn) {
+        const from = document.getElementById('vzw-vol-import-from').value;
+        btn.disabled = true;
+        ajax('eme_vzw_import_vol_tasks', { from }, function(r) {
+            alert(i18n.vol_imported + ' ' + r.count);
+            location.reload();
+        }, function(msg) {
+            btn.disabled = false;
+            alert(msg);
+        });
+    }
+
     /* ── Single delegated click handler ──────────────────────────── */
     const clickHandlers = {
         'vzw-status-btn':       handleStatusBtn,
@@ -616,6 +653,9 @@
         'vzw-find-links':       handleFindLinks,
         'vzw-confirm-links':    handleConfirmLinks,
         'vzw-sync-group':       handleSyncGroup,
+        'vzw-vol-confirm':      handleVolConfirm,
+        'vzw-vol-delete':       handleVolDelete,
+        'vzw-vol-import':       handleVolImport,
     };
     document.addEventListener('click', function(e) {
         for (const [cls, handler] of Object.entries(clickHandlers)) {
@@ -645,6 +685,16 @@
             });
         });
     }
+    const volForm = document.getElementById('vzw-vol-form');
+    if (volForm) {
+        volForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const persons = Array.from(this.querySelector('select[name="persons[]"]').selectedOptions).map(o => o.value);
+            const data = { persons };
+            new FormData(this).forEach((value, key) => { if (key !== 'persons[]') data[key] = value; });
+            volPost('eme_vzw_save_vol', data, () => location.reload());
+        });
+    }
     const configForm = document.getElementById('vzw-config-form');
     if (configForm) {
         configForm.addEventListener('submit', function(e) {
@@ -654,7 +704,10 @@
             $btn.disabled = true;
             const formData = new FormData(this);
             const data = {};
-            formData.forEach((value, key) => { data[key] = value; });
+            // keys ending in [] (checkbox lists) are collected into an array
+            formData.forEach((value, key) => {
+                if (key.endsWith('[]')) { (data[key.slice(0, -2)] ||= []).push(value); } else { data[key] = value; }
+            });
             ajax('eme_vzw_save_config', data, function() {
                 $btn.textContent = i18n.saved;
                 $btn.disabled = false;

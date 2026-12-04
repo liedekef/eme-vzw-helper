@@ -212,6 +212,51 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
     </div>
 </div>
 
+<h3><?php esc_html_e( 'Vrijwilligersvergoedingen', 'eme-vzw-helper' ); ?></h3>
+<div class="vzw-row">
+    <div class="vzw-field">
+        <label><?php esc_html_e( 'Dagplafond (€ per vrijwilliger)', 'eme-vzw-helper' ); ?></label>
+        <input type="number" step="0.01" min="0" name="vol_day_limit" value="<?php echo esc_attr( $config->vol_day_limit ?? 0 ); ?>">
+    </div>
+    <div class="vzw-field">
+        <label><?php esc_html_e( 'Jaarplafond (€ per vrijwilliger)', 'eme-vzw-helper' ); ?></label>
+        <input type="number" step="0.01" min="0" name="vol_year_limit" value="<?php echo esc_attr( $config->vol_year_limit ?? 0 ); ?>">
+    </div>
+    <div class="vzw-field">
+        <label><?php esc_html_e( 'Plafonds gelden voor jaar', 'eme-vzw-helper' ); ?></label>
+        <input type="number" min="2000" max="2100" name="vol_limits_year" value="<?php echo esc_attr( $config->vol_limits_year ?? '' ); ?>">
+        <span class="description"><?php esc_html_e( 'De plafonds worden elk jaar geïndexeerd. Zodra dit jaar ouder is dan het huidige, krijg je een melding op de pagina Vrijwilligers.', 'eme-vzw-helper' ); ?></span>
+    </div>
+    <div class="vzw-field" style="flex:2">
+        <label><?php esc_html_e( 'Link om de actuele bedragen op te zoeken', 'eme-vzw-helper' ); ?></label>
+        <input type="url" name="vol_limits_url" value="<?php echo esc_attr( $config->vol_limits_url ?? '' ); ?>">
+        <span class="description"><?php esc_html_e( 'Vrij te kiezen (bv. een pagina van je sociaal secretariaat of van de overheid).', 'eme-vzw-helper' ); ?></span>
+    </div>
+</div>
+<div class="vzw-row">
+    <div class="vzw-field">
+        <label><?php esc_html_e( 'EME-groep van de vrijwilligers (optioneel)', 'eme-vzw-helper' ); ?></label>
+        <select name="vol_group_id">
+            <option value="0"><?php esc_html_e( '— Geen —', 'eme-vzw-helper' ); ?></option>
+            <?php foreach ( $eme_groups as $g ): ?>
+            <option value="<?php echo (int) $g['group_id']; ?>" <?php echo selected( (int) ( $config->vol_group_id ?? 0 ), (int) $g['group_id'], false ); ?>><?php echo esc_html( $g['name'] ); ?></option>
+            <?php endforeach; ?>
+        </select>
+        <span class="description"><?php esc_html_e( 'Enkel om te waarschuwen als iemand een vergoeding krijgt maar niet in deze groep zit. Er wordt niets naar EME geschreven.', 'eme-vzw-helper' ); ?></span>
+    </div>
+    <div class="vzw-field" style="flex:2">
+        <label><?php esc_html_e( 'Taakinschrijvingen importeren uit deze event-categorieën', 'eme-vzw-helper' ); ?></label>
+        <?php $vol_cats = array_map( 'intval', (array) ( $config->vol_task_categories ?? [] ) ); ?>
+        <?php foreach ( eme_get_categories() as $cat ): ?>
+        <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px">
+            <input type="checkbox" name="vol_task_categories[]" value="<?php echo (int) $cat['category_id']; ?>" <?php echo checked( in_array( (int) $cat['category_id'], $vol_cats, true ), true, false ); ?>>
+            <?php echo esc_html( $cat['category_name'] ); ?>
+        </label>
+        <?php endforeach; ?>
+        <span class="description"><?php esc_html_e( 'Alleen taken van events in de aangevinkte categorieën kunnen als voorstel geïmporteerd worden. Niets aangevinkt = geen import.', 'eme-vzw-helper' ); ?></span>
+    </div>
+</div>
+
 <div class="vzw-row" style="border: 1px solid #d63638; padding: 10px;">
     <div class="vzw-field">
     <h2 style="color:#d63638"><?php esc_html_e( 'Gevaarzone', 'eme-vzw-helper' ); ?></h2>

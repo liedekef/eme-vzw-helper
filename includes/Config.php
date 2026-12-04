@@ -89,7 +89,7 @@ class Config {
             'notification_email' => '',
             'vat_liable'         => 0,
         ];
-        return (object) wp_parse_args( get_option( self::OPTION_NAME, [] ), array_merge( $defaults, EmeSync::defaults() ) );
+        return (object) wp_parse_args( get_option( self::OPTION_NAME, [] ), array_merge( $defaults, EmeSync::defaults(), Volunteers::defaults() ) );
     }
 
     public static function get_active_board_members(): array {
@@ -194,6 +194,12 @@ class Config {
             'vat_liable'           => (int) (bool) ( $data['vat_liable'] ?? 0 ),
             'board_sync_enabled'   => (int) (bool) ( $data['board_sync_enabled'] ?? 0 ),
             'board_sync_group_id'  => (int) ( $data['board_sync_group_id'] ?? 0 ),
+            'vol_day_limit'        => max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_day_limit'] ?? 0 ) ), 2 ) ),
+            'vol_year_limit'       => max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_year_limit'] ?? 0 ) ), 2 ) ),
+            'vol_limits_year'      => ! empty( $data['vol_limits_year'] ) ? (int) $data['vol_limits_year'] : null,
+            'vol_limits_url'       => esc_url_raw( wp_unslash( (string) ( $data['vol_limits_url'] ?? '' ) ) ),
+            'vol_task_categories'  => array_values( array_filter( array_map( 'intval', (array) ( $data['vol_task_categories'] ?? [] ) ) ) ),
+            'vol_group_id'         => (int) ( $data['vol_group_id'] ?? 0 ),
         ];
 
         update_option( self::OPTION_NAME, $row );

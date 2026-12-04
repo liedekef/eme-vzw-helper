@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'emevzw_db_version';
-    const DB_VERSION        = '8';
+    const DB_VERSION        = '9';
 
     /**
      * Activation hook. WordPress calls it once, also for a network activation
@@ -258,11 +258,36 @@ class Installer {
             KEY idx_pub (publication_id)
         ) $charset;" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         // change_type: B = Benoeming, E = Einde/ontslag
+
+        // ── Volunteer compensations (vrijwilligersvergoedingen) ──────────
+        // person_id = EME person; person_name is a snapshot so the list stays nominative.
+        // status: proposed (from a task signup, does not count yet), confirmed, ignored.
+        // journal_id: optional link to an eme-accounting journal entry (many rows can share one entry).
+        $wpdb->query( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}emevzw_vol_comp (
+            id              INT UNSIGNED    NOT NULL AUTO_INCREMENT,
+            person_id       INT UNSIGNED    NOT NULL,
+            person_name     VARCHAR(160)    NOT NULL DEFAULT '',
+            category        VARCHAR(80)     NOT NULL DEFAULT '',
+            label           VARCHAR(150)    NOT NULL DEFAULT '',
+            start_date      DATE            NOT NULL,
+            end_date        DATE                     DEFAULT NULL,
+            amount          DECIMAL(8,2)    NOT NULL DEFAULT 0.00,
+            status          ENUM('proposed','confirmed','ignored') NOT NULL DEFAULT 'confirmed',
+            task_signup_id  INT UNSIGNED             DEFAULT NULL,
+            journal_id      BIGINT UNSIGNED          DEFAULT NULL,
+            created_by      BIGINT UNSIGNED          DEFAULT NULL,
+            created_at      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_signup (task_signup_id),
+            KEY idx_person_date (person_id, start_date),
+            KEY idx_date (start_date),
+            KEY idx_journal (journal_id)
+        ) $charset;" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
     }
 
     private static function drop_tables(): void {
         global $wpdb;
-        foreach ( [ 'emevzw_pub_board','emevzw_publications','emevzw_checks','emevzw_board' ] as $t ) {
+        foreach ( [ 'emevzw_vol_comp','emevzw_pub_board','emevzw_publications','emevzw_checks','emevzw_board' ] as $t ) {
             $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$t}" ); // phpcs:ignore
         }
     }
