@@ -56,12 +56,13 @@ $modes     = Volunteers::travel_modes();
 <h2 style="margin-top:28px"><?php esc_html_e( 'Voorstellen uit taakinschrijvingen', 'eme-vzw-helper' ); ?></h2>
 <p class="description"><?php esc_html_e( 'Een inschrijving bewijst niet dat de persoon er stond. Een voorstel telt pas mee na bevestiging. Kies het juiste type. Bij openbaar vervoer/werkelijke kosten: bedrag invullen en bewijs mee uploaden (of nadien zichtbaar in het register).', 'eme-vzw-helper' ); ?></p>
 <table class="widefat striped" style="max-width:1150px">
-<thead><tr><th><?php esc_html_e( 'Datum', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Vrijwilliger', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Activiteit', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Soort', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Details', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Bedrag', 'eme-vzw-helper' ); ?></th><th></th></tr></thead>
+<thead><tr><th><?php esc_html_e( 'Datum', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Vrijwilliger', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'E-mail', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Activiteit', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Soort', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Details', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Bedrag', 'eme-vzw-helper' ); ?></th><th></th></tr></thead>
 <tbody>
 <?php foreach ( $proposed as $r ): ?>
 <tr>
     <td><?php echo esc_html( date_i18n( 'd/m/Y', strtotime( $r->start_date ) ) ); ?></td>
     <td><?php echo esc_html( $r->person_name ); ?></td>
+    <td><?php echo esc_html( $r->person_email ?? '' ); ?></td>
     <td><?php echo esc_html( $r->label ); ?></td>
     <td>
         <select class="vzw-vol-type">

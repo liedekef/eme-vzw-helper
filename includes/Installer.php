@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'emevzw_db_version';
-    const DB_VERSION        = '11';
+    const DB_VERSION        = '12';
 
     /**
      * Activation hook. WordPress calls it once, also for a network activation
@@ -139,6 +139,19 @@ class Installer {
         }
 
         // v11: no schema change; new comp_type values ('public_transport') and settings only.
+
+        // v12: person_email snapshot; fill existing rows from the current EME person.
+        if ( $current_version < 12 ) {
+            $table   = "{$wpdb->prefix}emevzw_vol_comp";
+            $columns = $wpdb->get_col( "DESCRIBE `$table`", 0 ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            if ( ! in_array( 'person_email', $columns, true ) ) {
+                $wpdb->query( "ALTER TABLE `$table` ADD COLUMN person_email VARCHAR(190) NOT NULL DEFAULT '' AFTER person_name" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
+            if ( defined( 'EME_DB_PREFIX' ) && defined( 'EME_PEOPLE_TBNAME' ) ) {
+                $people = EME_DB_PREFIX . EME_PEOPLE_TBNAME;
+                $wpdb->query( "UPDATE `$table` v JOIN `$people` p ON p.person_id = v.person_id SET v.person_email = LEFT(p.email, 190) WHERE v.person_email = ''" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
+        }
     }
 
     public static function deactivate( bool $network_deactivating = false ): void {
@@ -282,7 +295,8 @@ class Installer {
         // change_type: B = Benoeming, E = Einde/ontslag
 
         // ── Volunteer compensations (vrijwilligersvergoedingen) ──────────
-        // person_id = EME person; person_name is a snapshot so the list stays nominative.
+        // person_id = EME person; person_name and person_email are snapshots so the list stays nominative
+        // (the email tells apart persons with the same name).
         // comp_type: forfait (plafond day/year), cost_actual/cost_flat (expenses), km (per km).
         // status: proposed (from a task signup, does not count yet), confirmed, ignored.
         // journal_id: optional link to an eme-accounting journal entry (many rows can share one entry).
@@ -290,6 +304,7 @@ class Installer {
             id              INT UNSIGNED    NOT NULL AUTO_INCREMENT,
             person_id       INT UNSIGNED    NOT NULL,
             person_name     VARCHAR(160)    NOT NULL DEFAULT '',
+            person_email    VARCHAR(190)    NOT NULL DEFAULT '',
             label           VARCHAR(150)    NOT NULL DEFAULT '',
             comp_type       VARCHAR(20)     NOT NULL DEFAULT 'forfait',
             travel_mode     VARCHAR(10)     NOT NULL DEFAULT '',

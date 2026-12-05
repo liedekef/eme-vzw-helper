@@ -177,6 +177,11 @@ class Volunteers {
         return $p ? trim( ( $p['firstname'] ?? '' ) . ' ' . ( $p['lastname'] ?? '' ) ) : '';
     }
 
+    private static function person_email( int $person_id ): string {
+        $p = eme_get_person( $person_id );
+        return $p ? mb_substr( trim( (string) ( $p['email'] ?? '' ) ), 0, 190 ) : '';
+    }
+
     /**
      * Warnings for a row that would be added/confirmed.
      * - forfait: day/year ceilings apply.
@@ -273,7 +278,7 @@ class Volunteers {
         global $wpdb;
         $t   = self::table();
         $sql = $wpdb->prepare(
-            "SELECT person_id, MAX(person_name) AS person_name, COUNT(*) AS entries, SUM(amount) AS total
+            "SELECT person_id, MAX(person_name) AS person_name, MAX(person_email) AS person_email, COUNT(*) AS entries, SUM(amount) AS total
              FROM $t WHERE status='confirmed' AND comp_type='forfait' AND start_date BETWEEN %s AND %s
              GROUP BY person_id ORDER BY person_name",
             "$year-01-01", "$year-12-31"
@@ -341,6 +346,7 @@ class Volunteers {
         }
         $map = [
             'person_name' => [ 'col' => 'person_name', 'like' => true ],
+            'person_email' => [ 'col' => 'person_email', 'like' => true ],
             'type_label'  => [ 'col' => 'comp_type',   'like' => false ],
             'label'       => [ 'col' => 'label',       'like' => true ],
             'notes'       => [ 'col' => 'notes',       'like' => true ],
@@ -501,6 +507,7 @@ class Volunteers {
             $wpdb->insert( self::table(), [
                 'person_id'   => $pid,
                 'person_name' => mb_substr( $names[ $pid ], 0, 160 ),
+                'person_email' => self::person_email( $pid ),
                 'label'       => $label,
                 'comp_type'   => $comp_type,
                 'travel_mode' => $comp_type === 'km' ? $travel_mode : '',
@@ -642,6 +649,7 @@ class Volunteers {
                 'id'          => (int) $r->id,
                 'person_id'   => (int) $r->person_id,
                 'person_name' => $r->person_name,
+                'person_email' => $r->person_email ?? '',
                 'label'       => $r->label,
                 'start_date'  => $r->start_date,
                 'end_date'    => $r->end_date,
@@ -707,6 +715,7 @@ class Volunteers {
             $records[] = [
                 'person_id'   => $pid,
                 'person_name' => $r->person_name,
+                'person_email' => $r->person_email ?? '',
                 'entries'     => (int) $r->entries,
                 'total_fmt'   => self::money( $total ),
                 'pct'         => $pct,
@@ -737,7 +746,7 @@ class Volunteers {
         $find = implode( ' OR ', array_map( fn( $c ) => $wpdb->prepare( 'FIND_IN_SET(%d, e.event_category_ids)', $c ), $cats ) );
         $p    = EME_DB_PREFIX;
         $rows = $wpdb->get_results( $wpdb->prepare(
-            "SELECT s.id AS signup_id, s.person_id, t.name AS task_name, t.task_start, t.task_end, e.event_name, p.lastname, p.firstname
+            "SELECT s.id AS signup_id, s.person_id, t.name AS task_name, t.task_start, t.task_end, e.event_name, p.lastname, p.firstname, p.email
              FROM {$p}" . EME_TASK_SIGNUPS_TBNAME . " s
              JOIN {$p}" . EME_TASKS_TBNAME . " t ON t.task_id = s.task_id
              JOIN {$p}" . EME_EVENTS_TBNAME . " e ON e.event_id = s.event_id
@@ -753,10 +762,11 @@ class Volunteers {
                 continue;
             }
             $ok = $wpdb->query( $wpdb->prepare(
-                'INSERT IGNORE INTO ' . self::table() . ' (person_id, person_name, label, start_date, end_date, amount, status, task_signup_id, created_by)
-                 VALUES (%d, %s, %s, %s, %s, 0, %s, %d, %d)',
+                'INSERT IGNORE INTO ' . self::table() . ' (person_id, person_name, person_email, label, start_date, end_date, amount, status, task_signup_id, created_by)
+                 VALUES (%d, %s, %s, %s, %s, %s, 0, %s, %d, %d)',
                 $r->person_id,
                 mb_substr( trim( $r->firstname . ' ' . $r->lastname ), 0, 160 ),
+                mb_substr( trim( (string) $r->email ), 0, 190 ),
                 mb_substr( eme_translate( $r->event_name ) . ' – ' . $r->task_name, 0, 150 ),
                 $start,
                 ( $end && $end !== $start ) ? $end : $start,
@@ -790,10 +800,11 @@ class Volunteers {
         header( 'Content-Disposition: attachment; filename="vrijwilligersvergoedingen-' . $year . '.csv"' );
         $out = fopen( 'php://output', 'w' );
         fwrite( $out, "\xEF\xBB\xBF" ); // BOM, so Excel reads UTF-8
-        fputcsv( $out, [ 'Naam', 'Soort', 'Omschrijving', 'Begindatum', 'Einddatum', 'Km', 'Tarief (EUR/km)', 'Bedrag (EUR)' ], ';', '"', '' );
+        fputcsv( $out, [ 'Naam', 'E-mail', 'Soort', 'Omschrijving', 'Begindatum', 'Einddatum', 'Km', 'Tarief (EUR/km)', 'Bedrag (EUR)' ], ';', '"', '' );
         foreach ( $rows as $r ) {
             fputcsv( $out, [
                 self::csv_safe( $r->person_name ),
+                self::csv_safe( (string) ( $r->person_email ?? '' ) ),
                 self::csv_safe( self::type_label( $r->comp_type ?? 'forfait', $r->travel_mode ?? '' ) ),
                 self::csv_safe( $r->label ),
                 $r->start_date,

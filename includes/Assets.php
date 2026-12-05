@@ -78,6 +78,7 @@ class Assets {
                 'vol_register'   => __( 'Register alle vergoedingen', 'eme-vzw-helper' ),
                 'vol_totals'     => __( 'Overzicht forfaitaire vergoedingen per persoon', 'eme-vzw-helper' ),
                 'vol_entries'    => __( 'Activiteiten (forfait)', 'eme-vzw-helper' ),
+                'vol_email'      => __( 'E-mail', 'eme-vzw-helper' ),
                 'vol_total'      => __( 'Totaal forfait', 'eme-vzw-helper' ),
                 'vol_year_limit' => __( 'Jaarplafond', 'eme-vzw-helper' ),
                 'vol_notes'      => __( 'Opmerkingen', 'eme-vzw-helper' ),

@@ -791,6 +791,13 @@
                     type: 'text',
                     searchPlaceholder: i18n.vol_person || 'Vrijwilliger'
                 },
+                person_email: {
+                    title: i18n.vol_email || 'E-mail',
+                    sorting: true,
+                    type: 'text',
+                    columnSelectable: true,
+                    searchPlaceholder: i18n.vol_email || 'E-mail'
+                },
                 type_label: {
                     title: i18n.vol_type || 'Soort',
                     sorting: false,
@@ -875,6 +882,7 @@
             fields: {
                 person_id: { key: true, list: false },
                 person_name: { title: i18n.vol_person || 'Vrijwilliger' },
+                person_email: { title: i18n.vol_email || 'E-mail' },
                 entries:     { title: i18n.vol_entries || 'Aantal' },
                 total_fmt:   { title: i18n.vol_total || 'Totaal forfait' },
                 pct: {
