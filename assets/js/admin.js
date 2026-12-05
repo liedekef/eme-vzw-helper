@@ -75,6 +75,10 @@
     function parseBE(val) {
         return parseFloat(val.replace(/\./g, '').replace(',', '.')) || 0;
     }
+    function esc(s) {
+        if (s == null) return '';
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
 
     /**
      * Generieke AJAX functie
@@ -654,7 +658,10 @@
 
     async function handleVolDelete(btn) {
         if (btn.dataset.confirm && !(await vzwConfirm(i18n.vol_confirm_delete, { danger: true }))) return;
-        ajax('eme_vzw_delete_vol', { id: btn.dataset.id }, () => location.reload());
+        const inFtable = !!btn.closest('#vzw-vol-register-table');
+        ajax('eme_vzw_delete_vol', { id: btn.dataset.id }, () => {
+            if (inFtable && volTable) reloadVolTables(); else location.reload();
+        });
     }
 
     async function handleVolDeleteUpload(btn) {
@@ -679,6 +686,31 @@
         });
     }
 
+    async function handleVolConfirmRow(btn) {
+        const tr = btn.closest('tr');
+        const rec = tr?.recordData || {};
+        const fd = new FormData();
+        buildFormData({
+            action: 'eme_vzw_confirm_vol', nonce, id: btn.dataset.id,
+            amount: rec.amount ?? 0,
+            comp_type: rec.comp_type || 'forfait',
+            travel_mode: rec.travel_mode || '',
+            km: rec.km ?? '',
+            km_rate: rec.km_rate ?? '',
+        }, fd);
+        ajaxForm(fd, () => { if (volTable) reloadVolTables(); else location.reload(); }, (err) => {
+            if (err && typeof err === 'object' && Array.isArray(err.confirm)) {
+                vzwConfirm(err.confirm.join('\n') + '\n\n' + i18n.vol_over_limit, { confirmLabel: i18n.vol_save_anyway, danger: true })
+                    .then(ok => {
+                        if (!ok) return;
+                        const fd2 = new FormData();
+                        buildFormData({ action: 'eme_vzw_confirm_vol', nonce, id: btn.dataset.id, amount: rec.amount ?? 0, comp_type: rec.comp_type || 'forfait', travel_mode: rec.travel_mode || '', km: rec.km ?? '', km_rate: rec.km_rate ?? '', force: 1 }, fd2);
+                        ajaxForm(fd2, () => { if (volTable) reloadVolTables(); else location.reload(); });
+                    });
+            } else { alert(err); }
+        });
+    }
+
     /* ── Single delegated click handler ──────────────────────────── */
     const clickHandlers = {
         'vzw-status-btn':       handleStatusBtn,
@@ -695,6 +727,7 @@
         'vzw-confirm-links':    handleConfirmLinks,
         'vzw-sync-group':       handleSyncGroup,
         'vzw-vol-confirm':      handleVolConfirm,
+        'vzw-vol-confirm-row':  handleVolConfirmRow,
         'vzw-vol-delete':       handleVolDelete,
         'vzw-vol-import':       handleVolImport,
         'del_upload-button':    handleVolDeleteUpload,
@@ -705,6 +738,162 @@
             if (btn) { handler(btn, e); return; }
         }
     });
+
+    /* ════════════════════════════════════════════════════════════════
+     * VOLUNTEERS FTABLE (register)
+     * ════════════════════════════════════════════════════════════════ */
+    const volTableContainer = document.getElementById('vzw-vol-register-table');
+    const volTotalsContainer = document.getElementById('vzw-vol-totals-table');
+    let volTable;
+    let volTotalsTable;
+    function reloadVolTables() {
+        if (volTable) volTable.reload();
+        if (volTotalsTable) volTotalsTable.reload();
+    }
+    function currentVolYear() {
+        const u = new URL(window.location.href);
+        return u.searchParams.get('year') || String(new Date().getFullYear());
+    }
+    if (volTableContainer && typeof FTable !== 'undefined') {
+        volTable = new FTable('#vzw-vol-register-table', {
+            title: (i18n.vol_register || 'Register') + ' ' + currentVolYear(),
+            paging: true,
+            sorting: true,
+            sortingResetButton: true,
+            multiSorting: true,
+            defaultSorting: 'start_date DESC, person_name ASC, id DESC',
+            selecting: false,
+            columnSelectButton: true,
+            toolbarsearch: true,
+            toolbarreset: true,
+            actions: {
+                listAction: emeVzw.ajaxUrl + '?action=eme_vzw_list_vol&nonce=' + emeVzw.nonce,
+            },
+            listQueryParams: function () {
+                return { year: currentVolYear() };
+            },
+            fields: {
+                id: { key: true, list: false },
+                start_date: {
+                    title: i18n.vol_date || 'Datum',
+                    sorting: true,
+                    searchable: false,
+                    display: function (data) {
+                        const r = data.record;
+                        let v = r.start_date ? esc(r.start_date) : '';
+                        if (r.end_date && r.end_date !== r.start_date) v += ' – ' + esc(r.end_date);
+                        return v;
+                    }
+                },
+                person_name: {
+                    title: i18n.vol_person || 'Vrijwilliger',
+                    sorting: true,
+                    type: 'text',
+                    searchPlaceholder: i18n.vol_person || 'Vrijwilliger'
+                },
+                type_label: {
+                    title: i18n.vol_type || 'Soort',
+                    sorting: false,
+                    options: {
+                        'forfait'          : 'Forfaitaire vrijwilligersvergoeding',
+                        'km'               : 'Kilometervergoeding (auto/fiets)',
+                        'public_transport' : 'Verplaatsing openbaar vervoer',
+                        'cost_actual'      : 'Werkelijke kostenvergoeding'
+                    },
+                    columnSelectable: true,
+                    searchPlaceholder: i18n.vol_type || 'Soort'
+                },
+                label: {
+                    title: i18n.vol_label || 'Omschrijving',
+                    sorting: true,
+                    type: 'text',
+                    searchPlaceholder: i18n.vol_label || 'Omschrijving'
+                },
+                detail: {
+                    title: i18n.vol_details || 'Details',
+                    sorting: false,
+                    searchable: false,
+                    columnSelectable: true,
+                },
+                amount: {
+                    title: i18n.vol_amount || 'Bedrag',
+                    sorting: true,
+                    searchable: false,
+                    listClass: 'amount',
+                    display: function (data) { return esc(data.record.amount_fmt || ''); }
+                },
+                status: {
+                    title: i18n.vol_status || 'Status',
+                    sorting: true,
+                    options: {
+                        confirmed: i18n.vol_status_confirmed || 'Bevestigd',
+                        proposed:  i18n.vol_status_proposed  || 'Voorstel',
+                        ignored:   i18n.vol_status_ignored   || 'Genegeerd'
+                    }
+                },
+                files_html: {
+                    title: i18n.vol_proof || 'Bewijs',
+                    sorting: false,
+                    searchable: false,
+                    columnSelectable: true
+                },
+                _actions: {
+                    title: i18n.vol_actions || 'Acties',
+                    sorting: false,
+                    searchable: false,
+                    display: function (data) {
+                        const r = data.record;
+                        if (!r.can_manage) return '';
+                        let html = '';
+                        if (r.status === 'proposed') {
+                            html += `<button type="button" class="button button-small vzw-vol-confirm-row" data-id="${esc(String(r.id))}">${esc(i18n.vol_confirm || 'Bevestig')}</button> `;
+                            html += `<button type="button" class="button button-small vzw-vol-delete" data-id="${esc(String(r.id))}">${esc(i18n.vol_ignore || 'Negeer')}</button>`;
+                        } else {
+                            html += `<button type="button" class="button button-small vzw-vol-delete" data-confirm="1" data-id="${esc(String(r.id))}">${esc(i18n.vol_delete || 'Verwijder')}</button>`;
+                        }
+                        return html;
+                    }
+                }
+            }
+        });
+        volTable.load();
+    }
+
+    // Simple per-person yearly overview: paging only (no sorting or filtering)
+    if (volTotalsContainer && typeof FTable !== 'undefined') {
+        volTotalsTable = new FTable('#vzw-vol-totals-table', {
+            title: (i18n.vol_totals || 'Overzicht per persoon') + ' ' + currentVolYear(),
+            paging: true,
+            sorting: false,
+            selecting: false,
+            actions: {
+                listAction: emeVzw.ajaxUrl + '?action=eme_vzw_list_vol_totals&nonce=' + emeVzw.nonce,
+            },
+            listQueryParams: function () {
+                return { year: currentVolYear() };
+            },
+            fields: {
+                person_id: { key: true, list: false },
+                person_name: { title: i18n.vol_person || 'Vrijwilliger' },
+                entries:     { title: i18n.vol_entries || 'Aantal' },
+                total_fmt:   { title: i18n.vol_total || 'Totaal forfait' },
+                pct: {
+                    title: i18n.vol_year_limit || 'Jaarplafond',
+                    display: function (data) {
+                        const r = data.record;
+                        if (r.pct === null || r.pct === undefined) return '—';
+                        const color = r.level === 'over' ? '#d63638' : (r.level === 'warn' ? '#dba617' : 'inherit');
+                        return `<span style="color:${color};font-weight:600">${esc(String(r.pct))}%</span>`;
+                    }
+                },
+                notes: {
+                    title: i18n.vol_notes || 'Opmerkingen',
+                    display: function (data) { return esc(data.record.notes || ''); }
+                }
+            }
+        });
+        volTotalsTable.load();
+    }
 
     /* ════════════════════════════════════════════════════════════════
      * BOARD / CONFIG FORMS

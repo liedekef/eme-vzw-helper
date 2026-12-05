@@ -27,6 +27,8 @@ class Volunteers {
         add_action( 'wp_ajax_eme_vzw_delete_vol',       [ __CLASS__, 'ajax_delete' ] );
         add_action( 'wp_ajax_eme_vzw_import_vol_tasks', [ __CLASS__, 'ajax_import_tasks' ] );
         add_action( 'wp_ajax_eme_vzw_del_vol_attachment', [ __CLASS__, 'ajax_delete_attachment' ] );
+        add_action( 'wp_ajax_eme_vzw_list_vol',          [ __CLASS__, 'ajax_list' ] );
+        add_action( 'wp_ajax_eme_vzw_list_vol_totals',   [ __CLASS__, 'ajax_list_totals' ] );
         add_action( 'admin_post_eme_vzw_export_vol',    [ __CLASS__, 'export_csv' ] );
         add_action( 'wp_ajax_' . EMEFileAttachments::DOWNLOAD_ACTION, [ __CLASS__, 'ajax_download_attachment' ] );
 
@@ -267,13 +269,28 @@ class Volunteers {
      * ------------------------------------------------------------------ */
 
     /** Confirmed forfait totals per person for a calendar year (used for day/year ceilings). */
-    public static function year_totals( int $year ): array {
+    public static function year_totals( int $year, string $limit = '' ): array {
         global $wpdb;
-        $t = self::table();
-        return $wpdb->get_results( $wpdb->prepare(
+        $t   = self::table();
+        $sql = $wpdb->prepare(
             "SELECT person_id, MAX(person_name) AS person_name, COUNT(*) AS entries, SUM(amount) AS total
              FROM $t WHERE status='confirmed' AND comp_type='forfait' AND start_date BETWEEN %s AND %s
              GROUP BY person_id ORDER BY person_name",
+            "$year-01-01", "$year-12-31"
+        );
+        if ( $limit ) {
+            $sql .= " $limit";
+        }
+        return $wpdb->get_results( $sql );
+    }
+
+    /** Number of persons with confirmed forfait entries in $year (for ftable paging). */
+    public static function count_year_totals( int $year ): int {
+        global $wpdb;
+        $t = self::table();
+        return (int) $wpdb->get_var( $wpdb->prepare(
+            "SELECT COUNT(DISTINCT person_id) FROM $t
+             WHERE status='confirmed' AND comp_type='forfait' AND start_date BETWEEN %s AND %s",
             "$year-01-01", "$year-12-31"
         ) );
     }
@@ -285,14 +302,15 @@ class Volunteers {
         if ( $limit <= 0 ) {
             return [];
         }
+
         $t    = self::table();
         $rows = $wpdb->get_results( $wpdb->prepare(
             "SELECT person_id, COUNT(*) AS days FROM (
                 SELECT person_id, start_date FROM $t
                 WHERE status='confirmed' AND comp_type='forfait' AND start_date BETWEEN %s AND %s
                 GROUP BY person_id, start_date HAVING SUM(amount) > %f
-             ) d GROUP BY person_id",
-            "$year-01-01", "$year-12-31", $limit
+        ) d GROUP BY person_id",
+        "$year-01-01", "$year-12-31", $limit
         ) );
         $out = [];
         foreach ( $rows as $r ) {
@@ -301,13 +319,108 @@ class Volunteers {
         return $out;
     }
 
-    public static function get_rows( int $year, string $status ): array {
+    public static function get_rows( int $year, string $status = '' ): array {
         global $wpdb;
         $t = self::table();
-        return $wpdb->get_results( $wpdb->prepare(
-            "SELECT * FROM $t WHERE status=%s AND start_date BETWEEN %s AND %s ORDER BY start_date DESC, person_name",
-            $status, "$year-01-01", "$year-12-31"
-        ) );
+        $where = [ $wpdb->prepare( "start_date BETWEEN %s AND %s", "$year-01-01", "$year-12-31" ) ];
+        if ( $status !== '' ) {
+            $where[] = $wpdb->prepare( 'status=%s', $status );
+        }
+        return $wpdb->get_results( "SELECT * FROM $t WHERE " . implode( ' AND ', $where ) . " ORDER BY start_date DESC, person_name" );
+    }
+
+    /**
+     * Build WHERE clauses from the fTable toolbar search (q[] + opt[]).
+     * Only known field keys are accepted; select-like fields match exactly,
+     * text fields use LIKE.
+     */
+    private static function search_where( array $q, array $opt ): array {
+        global $wpdb;
+        if ( ! $q || ! $opt || ! is_array( $q ) || ! is_array( $opt ) || count( $q ) !== count( $opt ) ) {
+            return [];
+        }
+        $map = [
+            'person_name' => [ 'col' => 'person_name', 'like' => true ],
+            'type_label'  => [ 'col' => 'comp_type',   'like' => false ],
+            'label'       => [ 'col' => 'label',       'like' => true ],
+            'notes'       => [ 'col' => 'notes',       'like' => true ],
+            'comp_type'   => [ 'col' => 'comp_type',   'like' => false ],
+            'travel_mode' => [ 'col' => 'travel_mode', 'like' => false ],
+            'status'      => [ 'col' => 'status',      'like' => false ],
+        ];
+        $out = [];
+        foreach ( $opt as $i => $field ) {
+            $val = $q[ $i ] ?? '';
+            if ( is_array( $val ) ) {
+                $val = implode( ',', array_map( 'strval', $val ) );
+            }
+            $val = trim( (string) $val );
+            if ( $val === '' ) {
+                continue;
+            }
+            if ( ! isset( $map[ $field ] ) ) {
+                continue;
+            }
+            $spec = $map[ $field ];
+            if ( $spec['like'] ) {
+                $out[] = $wpdb->prepare(
+                    "`{$spec['col']}` LIKE %s",
+                    '%' . $wpdb->esc_like( $val ) . '%'
+                );
+            } elseif ($spec['starts_with'] ) {
+                $out[] = $wpdb->prepare(
+                    "`{$spec['col']}` LIKE %s",
+                    $wpdb->esc_like( $val ) . '%'
+                );
+            } else {
+                $out[] = $wpdb->prepare( "`{$spec['col']}` = %s", $val );
+            }
+        }
+        return $out;
+    }
+
+    private static function filtered_where( array $args ): array {
+        global $wpdb;
+        $year  = (int) ( $args['year'] ?? current_time( 'Y' ) );
+        $where = [ $wpdb->prepare( "start_date BETWEEN %s AND %s", "$year-01-01", "$year-12-31" ) ];
+
+        $q   = (array) ( $args['q'] ?? [] );
+        $opt = (array) ( $args['opt'] ?? [] );
+        $where = array_merge( $where, self::search_where( $q, $opt ) );
+
+        // The register defaults to confirmed rows (as before); pick a status in
+        // the toolbar to show proposals or ignored rows instead.
+        $has_status = false;
+        foreach ( $opt as $i => $field ) {
+            if ( $field === 'status' && trim( (string) ( $q[ $i ] ?? '' ) ) !== '' ) {
+                $has_status = true;
+                break;
+            }
+        }
+        if ( ! $has_status ) {
+            $where[] = "status='confirmed'";
+        }
+
+        return $where;
+    }
+
+    public static function count_filtered( array $args ): int {
+        global $wpdb;
+        $t = self::table();
+        $where = self::filtered_where( $args );
+        return (int) $wpdb->get_var( "SELECT COUNT(*) FROM $t WHERE " . implode( ' AND ', $where ) );
+    }
+
+    public static function get_filtered( array $args, string $orderby = '', string $limit = '' ): array {
+        global $wpdb;
+        $t = self::table();
+        $where = self::filtered_where( $args );
+        $orderby = $orderby ?: 'ORDER BY start_date DESC, person_name ASC, id DESC';
+        $sql = "SELECT * FROM $t WHERE " . implode( ' AND ', $where ) . $orderby;
+        if ( $limit ) {
+            $sql .= " $limit";
+        }
+        return $wpdb->get_results( $sql );
     }
 
     /** Which of $person_ids are member of the EME group (setting vol_group_id). */
@@ -494,6 +607,116 @@ class Volunteers {
             wp_die( 'Invalid attachment type.', '', [ 'response' => 400 ] );
         }
         self::$attachments->ajax_download();
+    }
+
+    /* ------------------------------------------------------------------
+     * AJAX: ftable list (confirmed + proposed + ignored filterable register)
+     * ------------------------------------------------------------------ */
+    public static function ajax_list(): void {
+        check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
+        if ( ! Capabilities::can_view( 'volunteers' ) ) {
+            wp_send_json_error( __( 'Geen toegang.', 'eme-vzw-helper' ) );
+        }
+        header( 'Content-type: application/json; charset=utf-8' );
+
+        $args = [
+            'year'      => isset( $_POST['year'] ) ? (int) $_POST['year'] : (int) current_time( 'Y' ),
+            'q'         => eme_sanitize_request( $_POST['q'] ?? [] ), //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+            'opt'       => eme_sanitize_request( $_POST['opt'] ?? [] ), //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        ];
+
+        $total = self::count_filtered( $args );
+        $limit = function_exists( 'eme_get_ftable_limit' ) ? eme_get_ftable_limit() : '';
+        $orderby = function_exists( 'eme_get_ftable_orderby' ) ? eme_get_ftable_orderby() : '';
+        $rows = self::get_filtered( $args, $orderby, $limit );
+        $can_manage = Capabilities::can_manage( 'volunteers' );
+
+        $records = [];
+        foreach ( $rows as $r ) {
+            $detail = '';
+            if ( ( $r->comp_type ?? '' ) === 'km' && $r->km !== null ) {
+                $detail = number_format_i18n( (float) $r->km, 2 ) . ' km × ' . number_format_i18n( (float) $r->km_rate, 4 ) . ' €';
+            }
+            $files = self::get_attachments()->get_links_html( (int) $r->id, 'vol', 'files' );
+            $records[] = [
+                'id'          => (int) $r->id,
+                'person_id'   => (int) $r->person_id,
+                'person_name' => $r->person_name,
+                'label'       => $r->label,
+                'start_date'  => $r->start_date,
+                'end_date'    => $r->end_date,
+                'amount'      => (float) $r->amount,
+                'amount_fmt'  => self::money( (float) $r->amount ),
+                'comp_type'   => $r->comp_type ?? 'forfait',
+                'travel_mode' => $r->travel_mode ?? '',
+                'type_label'  => self::type_label( $r->comp_type ?? 'forfait', $r->travel_mode ?? '' ),
+                'km'          => $r->km !== null ? (float) $r->km : null,
+                'km_rate'     => $r->km_rate !== null ? (float) $r->km_rate : null,
+                'detail'      => $detail,
+                'status'      => $r->status,
+                'source'      => $r->source ?? '',
+                'notes'       => $r->notes ?? '',
+                'files_html'  => $files,
+                'can_manage'  => $can_manage,
+            ];
+        }
+
+        print wp_json_encode( [ 'Result' => 'OK', 'Records' => $records, 'TotalRecordCount' => $total ] );
+        wp_die();
+    }
+
+    /* ------------------------------------------------------------------
+     * AJAX: simple per-person yearly overview (forfait totals, no filtering)
+     * ------------------------------------------------------------------ */
+    public static function ajax_list_totals(): void {
+        check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
+        if ( ! Capabilities::can_view( 'volunteers' ) ) {
+            wp_send_json_error( __( 'Geen toegang.', 'eme-vzw-helper' ) );
+        }
+        header( 'Content-type: application/json; charset=utf-8' );
+
+        $year  = isset( $_POST['year'] ) ? (int) $_POST['year'] : (int) current_time( 'Y' );
+        $limit = function_exists( 'eme_get_ftable_limit' ) ? eme_get_ftable_limit() : '';
+        $lim   = self::limits();
+        $cfg   = Config::get();
+        $over_day = self::days_over_limit( $year );
+        $rows     = self::year_totals( $year, $limit );
+        $in_group = $cfg->vol_group_id
+            ? self::persons_in_group( array_map( fn( $r ) => (int) $r->person_id, $rows ), (int) $cfg->vol_group_id )
+            : [];
+
+        $records = [];
+        foreach ( $rows as $r ) {
+            $pid   = (int) $r->person_id;
+            $total = (float) $r->total;
+            $pct   = $lim['year'] > 0 ? (int) round( 100 * $total / $lim['year'] ) : null;
+            $notes = [];
+            if ( $lim['year'] > 0 && $total > $lim['year'] ) {
+                $notes[] = __( 'Boven het jaarplafond (forfait)', 'eme-vzw-helper' );
+            }
+            if ( ! empty( $over_day[ $pid ] ) ) {
+                /* translators: %d number of days */
+                $notes[] = sprintf( __( 'Boven het dagplafond op %d dag(en) (forfait)', 'eme-vzw-helper' ), $over_day[ $pid ] );
+            }
+            if ( $cfg->vol_group_id && ! in_array( $pid, $in_group, true ) ) {
+                $notes[] = __( 'Niet in de vrijwilligersgroep', 'eme-vzw-helper' );
+            }
+            $over  = ( $pct !== null && $pct > 100 ) || ! empty( $over_day[ $pid ] );
+            $level = $over ? 'over' : ( $pct !== null && $pct >= 80 ? 'warn' : '' );
+
+            $records[] = [
+                'person_id'   => $pid,
+                'person_name' => $r->person_name,
+                'entries'     => (int) $r->entries,
+                'total_fmt'   => self::money( $total ),
+                'pct'         => $pct,
+                'level'       => $level,
+                'notes'       => implode( ' · ', $notes ),
+            ];
+        }
+
+        print wp_json_encode( [ 'Result' => 'OK', 'Records' => $records, 'TotalRecordCount' => self::count_year_totals( $year ) ] );
+        wp_die();
     }
 
     /**

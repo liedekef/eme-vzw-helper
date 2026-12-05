@@ -8,12 +8,7 @@ $cfg       = EMEVzw\Config::get();
 $year      = isset( $_GET['year'] ) ? (int) $_GET['year'] : (int) current_time( 'Y' ); //phpcs:ignore WordPress.Security.NonceVerification
 $lim       = Volunteers::limits();
 $km_rates  = Volunteers::km_rates();
-$totals    = Volunteers::year_totals( $year );
-$over_day  = Volunteers::days_over_limit( $year );
 $proposed  = Volunteers::get_rows( $year, 'proposed' );
-$rows      = Volunteers::get_rows( $year, 'confirmed' );
-$in_group  = Volunteers::persons_in_group( array_map( fn( $t ) => $t->person_id, $totals ), (int) $cfg->vol_group_id );
-$money     = fn( $v ) => '€ ' . number_format_i18n( (float) $v, 2 );
 $settings  = admin_url( 'admin.php?page=emevzwhelper-config' );
 $this_year = (int) current_time( 'Y' );
 $types     = Volunteers::comp_types();
@@ -43,7 +38,6 @@ $modes     = Volunteers::travel_modes();
     }
 ?></p></div>
 <?php endif; ?>
-<p class="description"><?php esc_html_e( 'De dag-/jaarplafonds gelden enkel voor de forfaitaire vrijwilligersvergoeding. Kilometervergoedingen vallen onder het km-tarief; werkelijke kostenvergoedingen (met bewijs) vallen niet onder deze forfaitplafonds.', 'eme-vzw-helper' ); ?></p>
 
 <form method="get" style="margin:12px 0">
     <input type="hidden" name="page" value="emevzwhelper-volunteers">
@@ -54,43 +48,8 @@ $modes     = Volunteers::travel_modes();
             <?php endfor; ?>
         </select>
     </label>
-    <a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=eme_vzw_export_vol&year=' . $year ), 'eme_vzw_export_vol' ) ); ?>"><?php esc_html_e( 'Exporteer lijst (CSV)', 'eme-vzw-helper' ); ?></a>
+    <a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=eme_vzw_export_vol&year=' . $year ), 'eme_vzw_export_vol' ) ); ?>"><?php esc_html_e( 'Exporteer bevestigde lijst (CSV)', 'eme-vzw-helper' ); ?></a>
 </form>
-
-<!-- Overview per person -->
-<h2><?php printf( esc_html__( 'Overzicht %d (forfaitaire vergoedingen)', 'eme-vzw-helper' ), $year ); ?></h2>
-<?php if ( $totals ): ?>
-<table class="widefat striped" style="max-width:1000px">
-<thead><tr>
-    <th><?php esc_html_e( 'Vrijwilliger', 'eme-vzw-helper' ); ?></th>
-    <th><?php esc_html_e( 'Activiteiten (forfait)', 'eme-vzw-helper' ); ?></th>
-    <th><?php esc_html_e( 'Totaal forfait', 'eme-vzw-helper' ); ?></th>
-    <th><?php esc_html_e( 'Jaarplafond', 'eme-vzw-helper' ); ?></th>
-    <th><?php esc_html_e( 'Opmerkingen', 'eme-vzw-helper' ); ?></th>
-</tr></thead>
-<tbody>
-<?php foreach ( $totals as $t ):
-    $pct   = $lim['year'] > 0 ? round( 100 * (float) $t->total / $lim['year'] ) : null;
-    $notes = [];
-    if ( $lim['year'] > 0 && (float) $t->total > $lim['year'] ) $notes[] = esc_html__( 'Boven het jaarplafond (forfait)', 'eme-vzw-helper' );
-    if ( ! empty( $over_day[ (int) $t->person_id ] ) ) $notes[] = sprintf( esc_html__( 'Boven het dagplafond op %d dag(en) (forfait)', 'eme-vzw-helper' ), $over_day[ (int) $t->person_id ] );
-    if ( $cfg->vol_group_id && ! in_array( (int) $t->person_id, $in_group, true ) ) $notes[] = esc_html__( 'Niet in de vrijwilligersgroep', 'eme-vzw-helper' );
-    $over  = ( $pct !== null && $pct > 100 ) || ! empty( $over_day[ (int) $t->person_id ] );
-    $color = $over ? '#d63638' : ( $pct !== null && $pct >= 80 ? '#dba617' : 'inherit' );
-?>
-<tr>
-    <td><?php echo esc_html( $t->person_name ); ?></td>
-    <td><?php echo (int) $t->entries; ?></td>
-    <td><?php echo esc_html( $money( $t->total ) ); ?></td>
-    <td style="color:<?php echo esc_attr( $color ); ?>;font-weight:600"><?php echo $pct === null ? '—' : esc_html( $pct . '%' ); ?></td>
-    <td><?php echo $notes ? esc_html( implode( ' · ', $notes ) ) : ''; ?></td>
-</tr>
-<?php endforeach; ?>
-</tbody>
-</table>
-<?php else: ?>
-<p><?php esc_html_e( 'Nog geen bevestigde forfaitaire vergoedingen in dit jaar.', 'eme-vzw-helper' ); ?></p>
-<?php endif; ?>
 
 <!-- Proposals from task signups -->
 <?php if ( $proposed ): ?>
@@ -131,35 +90,13 @@ $modes     = Volunteers::travel_modes();
 </table>
 <?php endif; ?>
 
+<!-- Per-person yearly overview -->
+<div id="vzw-vol-totals-table" style="margin-top:28px"></div>
+<br>
+
 <!-- Register -->
-<h2 style="margin-top:28px"><?php esc_html_e( 'Register', 'eme-vzw-helper' ); ?></h2>
-<?php if ( $rows ): ?>
-<table class="widefat striped" style="max-width:1200px">
-<thead><tr><th><?php esc_html_e( 'Datum', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Vrijwilliger', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Soort', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Omschrijving', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Details', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Bedrag', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Bewijs', 'eme-vzw-helper' ); ?></th><th></th></tr></thead>
-<tbody>
-<?php foreach ( $rows as $r ):
-    $detail = '';
-    if ( ($r->comp_type ?? '') === 'km' && $r->km !== null ) {
-        $detail = number_format_i18n( (float) $r->km, 2 ) . ' km × ' . number_format_i18n( (float) $r->km_rate, 4 ) . ' €';
-    }
-    $files = Volunteers::get_attachments()->get_links_html( (int) $r->id, 'vol', 'files' );
-?>
-<tr>
-    <td><?php echo esc_html( date_i18n( 'd/m/Y', strtotime( $r->start_date ) ) ); ?><?php echo ( $r->end_date && $r->end_date !== $r->start_date ) ? ' – ' . esc_html( date_i18n( 'd/m/Y', strtotime( $r->end_date ) ) ) : ''; ?></td>
-    <td><?php echo esc_html( $r->person_name ); ?></td>
-    <td><?php echo esc_html( Volunteers::type_label( $r->comp_type ?? 'forfait', $r->travel_mode ?? '' ) ); ?></td>
-    <td><?php echo esc_html( $r->label ); ?></td>
-    <td><?php echo esc_html( $detail ); ?></td>
-    <td><?php echo esc_html( $money( $r->amount ) ); ?></td>
-    <td><?php echo $files; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted HTML from EMEFileAttachments ?></td>
-    <td><button type="button" class="button button-small vzw-vol-delete" data-confirm="1" data-id="<?php echo (int) $r->id; ?>"><?php esc_html_e( 'Verwijder', 'eme-vzw-helper' ); ?></button></td>
-</tr>
-<?php endforeach; ?>
-</tbody>
-</table>
-<?php else: ?>
-<p><?php esc_html_e( 'Geen bevestigde rijen in dit jaar.', 'eme-vzw-helper' ); ?></p>
-<?php endif; ?>
+<div id="vzw-vol-register-table"></div>
+<br>
 
 <!-- Add -->
 <div class="vzw-form-box">
