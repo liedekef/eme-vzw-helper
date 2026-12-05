@@ -200,6 +200,8 @@ class Config {
             'vol_limits_url'       => esc_url_raw( wp_unslash( (string) ( $data['vol_limits_url'] ?? '' ) ) ),
             'vol_task_categories'  => array_values( array_filter( array_map( 'intval', (array) ( $data['vol_task_categories'] ?? [] ) ) ) ),
             'vol_group_id'         => (int) ( $data['vol_group_id'] ?? 0 ),
+            'vol_km_rate_car'      => max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_km_rate_car'] ?? 0 ) ), 4 ) ),
+            'vol_km_rate_bike'     => max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_km_rate_bike'] ?? 0 ) ), 4 ) ),
         ];
 
         update_option( self::OPTION_NAME, $row );

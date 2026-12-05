@@ -19,12 +19,27 @@ defined( 'ABSPATH' ) || exit;
  */
 class Volunteers {
 
+    private static ?EMEFileAttachments $attachments = null;
+
     public static function init(): void {
         add_action( 'wp_ajax_eme_vzw_save_vol',         [ __CLASS__, 'ajax_save' ] );
         add_action( 'wp_ajax_eme_vzw_confirm_vol',      [ __CLASS__, 'ajax_confirm' ] );
         add_action( 'wp_ajax_eme_vzw_delete_vol',       [ __CLASS__, 'ajax_delete' ] );
         add_action( 'wp_ajax_eme_vzw_import_vol_tasks', [ __CLASS__, 'ajax_import_tasks' ] );
+        add_action( 'wp_ajax_eme_vzw_del_vol_attachment', [ __CLASS__, 'ajax_delete_attachment' ] );
         add_action( 'admin_post_eme_vzw_export_vol',    [ __CLASS__, 'export_csv' ] );
+        add_action( 'wp_ajax_' . EMEFileAttachments::DOWNLOAD_ACTION, [ __CLASS__, 'ajax_download_attachment' ] );
+
+        $upload = wp_upload_dir();
+        self::$attachments = new EMEFileAttachments(
+            $upload['basedir'] . '/eme-vzw-helper',
+            $upload['baseurl'] . '/eme-vzw-helper'
+        );
+        self::$attachments->protect();
+    }
+
+    public static function get_attachments(): EMEFileAttachments {
+        return self::$attachments;
     }
 
     /** Default settings (merged into Config::get(), like EmeSync::defaults()). */
@@ -36,6 +51,24 @@ class Volunteers {
             'vol_limits_url'      => 'https://www.securex.be/nl/lex4you/werkgever/actuele-bedragen/sociaalrechtelijke-bedragen/vergoedingen-voor-vrijwilligerswerk',
             'vol_task_categories' => [],
             'vol_group_id'        => 0,
+            'vol_km_rate_car'     => 0,
+            'vol_km_rate_bike'    => 0,
+        ];
+    }
+
+    public static function comp_types(): array {
+        return [
+            'forfait'          => __( 'Forfaitaire vrijwilligersvergoeding', 'eme-vzw-helper' ),
+            'km'               => __( 'Kilometervergoeding (auto/fiets)', 'eme-vzw-helper' ),
+            'public_transport' => __( 'Verplaatsing openbaar vervoer (met bewijs)', 'eme-vzw-helper' ),
+            'cost_actual'      => __( 'Werkelijke kostenvergoeding (met bewijs)', 'eme-vzw-helper' ),
+        ];
+    }
+
+    public static function travel_modes(): array {
+        return [
+            'car'  => __( 'Auto', 'eme-vzw-helper' ),
+            'bike' => __( 'Fiets', 'eme-vzw-helper' ),
         ];
     }
 
@@ -52,6 +85,18 @@ class Volunteers {
     public static function limits(): array {
         $c = Config::get();
         return [ 'day' => (float) $c->vol_day_limit, 'year' => (float) $c->vol_year_limit ];
+    }
+
+    /** Max kilometer rates from settings (per km): [ 'car' => float, 'bike' => float ] (0 = not set). */
+    public static function km_rates(): array {
+        $c = Config::get();
+        return [ 'car' => (float) $c->vol_km_rate_car, 'bike' => (float) $c->vol_km_rate_bike ];
+    }
+
+    /** Yearly max for transport reimbursements (km + openbaar vervoer): 2000 * car km rate. */
+    public static function transport_year_limit(): float {
+        $rates = self::km_rates();
+        return $rates['car'] > 0 ? round( 2000 * $rates['car'], 2 ) : 0.0;
     }
 
     private static function guard(): void {
@@ -71,8 +116,46 @@ class Volunteers {
         return round( (float) str_replace( ',', '.', (string) $v ), 2 );
     }
 
+    private static function parse_km( $v ): float {
+        return round( (float) str_replace( ',', '.', (string) $v ), 2 );
+    }
+
     private static function money( float $v ): string {
         return '€ ' . number_format_i18n( $v, 2 );
+    }
+
+    private static function normalize_comp_type( $v ): string {
+        $v = is_string( $v ) ? $v : 'forfait';
+        return array_key_exists( $v, self::comp_types() ) ? $v : 'forfait';
+    }
+
+    private static function normalize_travel_mode( $v ): string {
+        $v = is_string( $v ) ? $v : '';
+        return array_key_exists( $v, self::travel_modes() ) ? $v : '';
+    }
+
+    /** For km rows the amount follows km * rate (rate capped at setting max); otherwise use the entered amount. */
+    private static function compute_amount( string $comp_type, float $amount, string $travel_mode, float $km, $km_rate_in = null ): array {
+        if ( $comp_type !== 'km' ) {
+            return [ $amount, $travel_mode, $km > 0 ? $km : null, $km_rate_in !== null ? (float) $km_rate_in : null ];
+        }
+        $rates = self::km_rates();
+        $max   = (float) ( $rates[ $travel_mode ] ?? 0.0 );
+        $rate  = $km_rate_in !== null && $km_rate_in > 0 ? (float) $km_rate_in : $max;
+        if ( $max > 0 && $rate > $max ) {
+            $rate = $max;
+        }
+        return [ round( $km * $rate, 2 ), $travel_mode, $km, $rate ];
+    }
+
+    public static function type_label( string $comp_type, string $travel_mode = '' ): string {
+        $types = self::comp_types();
+        $label = $types[ $comp_type ] ?? $comp_type;
+        if ( $comp_type === 'km' && $travel_mode ) {
+            $modes = self::travel_modes();
+            $label .= ' (' . ( $modes[ $travel_mode ] ?? $travel_mode ) . ')';
+        }
+        return $label;
     }
 
     /** Split a total in equal parts of whole cents (the first persons get the remaining cents). */
@@ -93,27 +176,71 @@ class Volunteers {
     }
 
     /**
-     * Messages for every ceiling that would be exceeded when $amount is added for
-     * $person_id on $date. The day ceiling is checked on the start date of the
-     * activity, the year ceiling on the calendar year of that date.
+     * Warnings for a row that would be added/confirmed.
+     * - forfait: day/year ceilings apply.
+     * - km + public_transport: yearly transport ceiling applies (2000 * car km rate).
+     * - cost_actual: no ceiling (proof required by practice; upload supported).
      */
-    private static function limit_warnings( int $person_id, string $name, float $amount, string $date, int $exclude_id = 0 ): array {
+    private static function limit_warnings( int $person_id, string $name, float $amount, string $date, string $comp_type = 'forfait', int $exclude_id = 0, string $travel_mode = '', float $km = 0.0, ?float $km_rate = null ): array {
         global $wpdb;
         if ( $amount <= 0 ) {
             return [];
         }
-        $lim = self::limits();
         $t   = self::table();
         $out = [];
+
+        if ( $comp_type === 'km' ) {
+            $rates = self::km_rates();
+            $max   = (float) ( $rates[ $travel_mode ] ?? 0.0 );
+            $rate  = $km_rate !== null && $km_rate > 0 ? $km_rate : $max;
+            if ( $max <= 0 ) {
+                $out[] = sprintf(
+                    /* translators: 1 name */
+                    __( '%1$s: geen maximumbedrag/km ingesteld voor dit vervoermiddel; het bedrag kan niet gecontroleerd worden.', 'eme-vzw-helper' ),
+                    $name
+                );
+            } elseif ( $rate - $max > 0.00001 ) {
+                $out[] = sprintf(
+                    /* translators: 1 name, 2 rate, 3 max */
+                    __( '%1$s: tarief %2$s/km is hoger dan het maximum %3$s/km.', 'eme-vzw-helper' ),
+                    $name, number_format_i18n( $rate, 4 ), number_format_i18n( $max, 4 )
+                );
+            }
+        }
+
+        if ( $comp_type === 'km' || $comp_type === 'public_transport' ) {
+            $year_limit = self::transport_year_limit();
+            if ( $year_limit > 0 ) {
+                $year  = (int) substr( $date, 0, 4 );
+                $total = (float) $wpdb->get_var( $wpdb->prepare(
+                    "SELECT COALESCE(SUM(amount),0) FROM $t WHERE status='confirmed' AND comp_type IN ('km','public_transport') AND person_id=%d AND start_date BETWEEN %s AND %s AND id<>%d",
+                    $person_id, "$year-01-01", "$year-12-31", $exclude_id
+                ) );
+                if ( $total + $amount > $year_limit ) {
+                    $out[] = sprintf(
+                        /* translators: 1 name, 2 total that year, 3 year ceiling, 4 year */
+                        __( '%1$s: %2$s verplaatsingsvergoedingen in %4$d, jaarmaximum is %3$s (2000 × km-tarief auto).', 'eme-vzw-helper' ),
+                        $name, self::money( $total + $amount ), self::money( $year_limit ), $year
+                    );
+                }
+            }
+            return $out;
+        }
+
+        if ( $comp_type !== 'forfait' ) {
+            return [];
+        }
+
+        $lim = self::limits();
         if ( $lim['day'] > 0 ) {
             $day = (float) $wpdb->get_var( $wpdb->prepare(
-                "SELECT COALESCE(SUM(amount),0) FROM $t WHERE status='confirmed' AND person_id=%d AND start_date=%s AND id<>%d",
+                "SELECT COALESCE(SUM(amount),0) FROM $t WHERE status='confirmed' AND comp_type='forfait' AND person_id=%d AND start_date=%s AND id<>%d",
                 $person_id, $date, $exclude_id
             ) );
             if ( $day + $amount > $lim['day'] ) {
                 $out[] = sprintf(
                     /* translators: 1 name, 2 total that day, 3 day ceiling, 4 date */
-                    __( '%1$s: %2$s op %4$s, dagplafond is %3$s.', 'eme-vzw-helper' ),
+                    __( '%1$s: %2$s op %4$s, dagplafond (forfait) is %3$s.', 'eme-vzw-helper' ),
                     $name, self::money( $day + $amount ), self::money( $lim['day'] ), date_i18n( 'd/m/Y', strtotime( $date ) )
                 );
             }
@@ -121,13 +248,13 @@ class Volunteers {
         if ( $lim['year'] > 0 ) {
             $year  = (int) substr( $date, 0, 4 );
             $total = (float) $wpdb->get_var( $wpdb->prepare(
-                "SELECT COALESCE(SUM(amount),0) FROM $t WHERE status='confirmed' AND person_id=%d AND start_date BETWEEN %s AND %s AND id<>%d",
+                "SELECT COALESCE(SUM(amount),0) FROM $t WHERE status='confirmed' AND comp_type='forfait' AND person_id=%d AND start_date BETWEEN %s AND %s AND id<>%d",
                 $person_id, "$year-01-01", "$year-12-31", $exclude_id
             ) );
             if ( $total + $amount > $lim['year'] ) {
                 $out[] = sprintf(
                     /* translators: 1 name, 2 total that year, 3 year ceiling, 4 year */
-                    __( '%1$s: %2$s in %4$d, jaarplafond is %3$s.', 'eme-vzw-helper' ),
+                    __( '%1$s: %2$s in %4$d, jaarplafond (forfait) is %3$s.', 'eme-vzw-helper' ),
                     $name, self::money( $total + $amount ), self::money( $lim['year'] ), $year
                 );
             }
@@ -139,19 +266,19 @@ class Volunteers {
      * Queries for the page
      * ------------------------------------------------------------------ */
 
-    /** Confirmed totals per person for a calendar year. */
+    /** Confirmed forfait totals per person for a calendar year (used for day/year ceilings). */
     public static function year_totals( int $year ): array {
         global $wpdb;
         $t = self::table();
         return $wpdb->get_results( $wpdb->prepare(
             "SELECT person_id, MAX(person_name) AS person_name, COUNT(*) AS entries, SUM(amount) AS total
-             FROM $t WHERE status='confirmed' AND start_date BETWEEN %s AND %s
+             FROM $t WHERE status='confirmed' AND comp_type='forfait' AND start_date BETWEEN %s AND %s
              GROUP BY person_id ORDER BY person_name",
             "$year-01-01", "$year-12-31"
         ) );
     }
 
-    /** person_id => number of days on which the day ceiling was exceeded. */
+    /** person_id => number of days on which the forfait day ceiling was exceeded. */
     public static function days_over_limit( int $year ): array {
         global $wpdb;
         $limit = self::limits()['day'];
@@ -162,7 +289,7 @@ class Volunteers {
         $rows = $wpdb->get_results( $wpdb->prepare(
             "SELECT person_id, COUNT(*) AS days FROM (
                 SELECT person_id, start_date FROM $t
-                WHERE status='confirmed' AND start_date BETWEEN %s AND %s
+                WHERE status='confirmed' AND comp_type='forfait' AND start_date BETWEEN %s AND %s
                 GROUP BY person_id, start_date HAVING SUM(amount) > %f
              ) d GROUP BY person_id",
             "$year-01-01", "$year-12-31", $limit
@@ -204,11 +331,15 @@ class Volunteers {
     public static function ajax_save(): void {
         global $wpdb;
         self::guard();
-        $persons = array_values( array_unique( array_filter( array_map( 'intval', (array) ( $_POST['persons'] ?? [] ) ) ) ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-        $start   = self::valid_date( eme_sanitize_request( $_POST['start_date'] ?? '' ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-        $end     = self::valid_date( eme_sanitize_request( $_POST['end_date'] ?? '' ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-        $amount  = self::parse_amount( $_POST['amount'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-        $each    = ( $_POST['mode'] ?? 'split' ) === 'each';
+        $persons    = array_values( array_unique( array_filter( array_map( 'intval', (array) ( $_POST['persons'] ?? [] ) ) ) ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $start      = self::valid_date( eme_sanitize_request( $_POST['start_date'] ?? '' ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $end        = self::valid_date( eme_sanitize_request( $_POST['end_date'] ?? '' ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $comp_type  = self::normalize_comp_type( eme_sanitize_request( $_POST['comp_type'] ?? 'forfait' ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $travel     = self::normalize_travel_mode( eme_sanitize_request( $_POST['travel_mode'] ?? '' ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $km         = self::parse_km( $_POST['km'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $km_rate_in = isset( $_POST['km_rate'] ) && $_POST['km_rate'] !== '' ? self::parse_amount( $_POST['km_rate'] ) : null; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $amount_in  = self::parse_amount( $_POST['amount'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $each       = ( $_POST['mode'] ?? 'split' ) === 'each';
         if ( ! $persons ) {
             wp_send_json_error( __( 'Kies minstens één persoon.', 'eme-vzw-helper' ) );
         }
@@ -218,8 +349,13 @@ class Volunteers {
         if ( $end && $end < $start ) {
             wp_send_json_error( __( 'De einddatum ligt vóór de begindatum.', 'eme-vzw-helper' ) );
         }
-        if ( $amount < 0 ) {
-            wp_send_json_error( __( 'Het bedrag mag niet negatief zijn.', 'eme-vzw-helper' ) );
+        if ( $comp_type === 'km' ) {
+            if ( ! $travel ) {
+                wp_send_json_error( __( 'Kies een vervoermiddel voor de kilometervergoeding.', 'eme-vzw-helper' ) );
+            }
+            if ( $km <= 0 ) {
+                wp_send_json_error( __( 'Geef een geldig aantal kilometer op.', 'eme-vzw-helper' ) );
+            }
         }
         $names = [];
         foreach ( $persons as $pid ) {
@@ -228,51 +364,94 @@ class Volunteers {
                 wp_send_json_error( __( 'Onbekende persoon.', 'eme-vzw-helper' ) );
             }
         }
+        $rate_for_check = $km_rate_in;
+        [ $amount, $travel_mode, $km_val, $km_rate ] = self::compute_amount( $comp_type, $amount_in, $travel, $km, $km_rate_in );
+        if ( $amount < 0 ) {
+            wp_send_json_error( __( 'Het bedrag mag niet negatief zijn.', 'eme-vzw-helper' ) );
+        }
         $amounts = $each ? array_fill( 0, count( $persons ), $amount ) : self::split_amount( $amount, count( $persons ) );
+        $kms     = ( $comp_type === 'km' ) ? ( $each ? array_fill( 0, count( $persons ), $km_val ) : self::split_amount( (float) $km_val, count( $persons ) ) ) : array_fill( 0, count( $persons ), null );
 
         if ( empty( $_POST['force'] ) ) {
             $warnings = [];
             foreach ( $persons as $i => $pid ) {
-                $warnings = array_merge( $warnings, self::limit_warnings( $pid, $names[ $pid ], $amounts[ $i ], $start ) );
+                $warnings = array_merge( $warnings, self::limit_warnings( $pid, $names[ $pid ], $amounts[ $i ], $start, $comp_type, 0, $travel_mode, (float) ( $kms[ $i ] ?? 0 ), $rate_for_check ?? $km_rate ) );
             }
             if ( $warnings ) {
                 wp_send_json_error( [ 'confirm' => $warnings ] );
             }
         }
 
-        $label    = mb_substr( (string) eme_sanitize_request( $_POST['label'] ?? '' ), 0, 150 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $label = mb_substr( (string) eme_sanitize_request( $_POST['label'] ?? '' ), 0, 150 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $new_ids = [];
         foreach ( $persons as $i => $pid ) {
             $wpdb->insert( self::table(), [
                 'person_id'   => $pid,
                 'person_name' => mb_substr( $names[ $pid ], 0, 160 ),
                 'label'       => $label,
+                'comp_type'   => $comp_type,
+                'travel_mode' => $comp_type === 'km' ? $travel_mode : '',
+                'km'          => $comp_type === 'km' ? $kms[ $i ] : null,
+                'km_rate'     => $comp_type === 'km' ? $km_rate : null,
                 'start_date'  => $start,
                 'end_date'    => $end ?: null,
                 'amount'      => $amounts[ $i ],
                 'status'      => 'confirmed',
                 'created_by'  => get_current_user_id(),
             ] );
+            $new_ids[] = (int) $wpdb->insert_id;
+        }
+        // Attach uploaded proof to the first created row (shared case => same proof).
+        if ( $new_ids && ! empty( $_FILES['files'] ) && self::$attachments ) {
+            self::$attachments->upload( $new_ids[0], 'vol', 'files' );
         }
         wp_send_json_success( [ 'count' => count( $persons ) ] );
     }
 
-    /** Confirm a proposed row (imported from a task signup) with its amount. */
+    /** Confirm a proposed row (imported from a task signup) with its amount/type. */
     public static function ajax_confirm(): void {
         global $wpdb;
         self::guard();
-        $id     = (int) ( $_POST['id'] ?? 0 );
-        $amount = self::parse_amount( $_POST['amount'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-        $row    = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . " WHERE id=%d AND status='proposed'", $id ) );
-        if ( ! $row || $amount < 0 ) {
+        $id         = (int) ( $_POST['id'] ?? 0 );
+        $comp_type  = self::normalize_comp_type( eme_sanitize_request( $_POST['comp_type'] ?? 'forfait' ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $travel     = self::normalize_travel_mode( eme_sanitize_request( $_POST['travel_mode'] ?? '' ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $km         = self::parse_km( $_POST['km'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $km_rate_in = isset( $_POST['km_rate'] ) && $_POST['km_rate'] !== '' ? self::parse_amount( $_POST['km_rate'] ) : null; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $amount_in  = self::parse_amount( $_POST['amount'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $row        = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . " WHERE id=%d AND status='proposed'", $id ) );
+        if ( ! $row ) {
+            wp_send_json_error( __( 'Ongeldige gegevens.', 'eme-vzw-helper' ) );
+        }
+        if ( $comp_type === 'km' ) {
+            if ( ! $travel ) {
+                wp_send_json_error( __( 'Kies een vervoermiddel voor de kilometervergoeding.', 'eme-vzw-helper' ) );
+            }
+            if ( $km <= 0 ) {
+                wp_send_json_error( __( 'Geef een geldig aantal kilometer op.', 'eme-vzw-helper' ) );
+            }
+        }
+        $rate_for_check = $km_rate_in;
+        [ $amount, $travel_mode, $km_val, $km_rate ] = self::compute_amount( $comp_type, $amount_in, $travel, $km, $km_rate_in );
+        if ( $amount < 0 ) {
             wp_send_json_error( __( 'Ongeldige gegevens.', 'eme-vzw-helper' ) );
         }
         if ( empty( $_POST['force'] ) ) {
-            $warnings = self::limit_warnings( (int) $row->person_id, $row->person_name, $amount, $row->start_date, $id );
+            $warnings = self::limit_warnings( (int) $row->person_id, $row->person_name, $amount, $row->start_date, $comp_type, $id, $travel_mode, (float) ( $km_val ?? 0 ), $rate_for_check ?? $km_rate );
             if ( $warnings ) {
                 wp_send_json_error( [ 'confirm' => $warnings ] );
             }
         }
-        $wpdb->update( self::table(), [ 'amount' => $amount, 'status' => 'confirmed' ], [ 'id' => $id ], [ '%f', '%s' ], [ '%d' ] );
+        $wpdb->update( self::table(), [
+            'amount'      => $amount,
+            'status'      => 'confirmed',
+            'comp_type'   => $comp_type,
+            'travel_mode' => $comp_type === 'km' ? $travel_mode : '',
+            'km'          => $comp_type === 'km' ? $km_val : null,
+            'km_rate'     => $comp_type === 'km' ? $km_rate : null,
+        ], [ 'id' => $id ], [ '%f', '%s', '%s', '%s', '%f', '%f' ], [ '%d' ] );
+        if ( ! empty( $_FILES['files'] ) && self::$attachments ) {
+            self::$attachments->upload( $id, 'vol', 'files' );
+        }
         wp_send_json_success();
     }
 
@@ -288,9 +467,33 @@ class Volunteers {
         if ( $row->task_signup_id ) {
             $wpdb->update( self::table(), [ 'status' => 'ignored', 'amount' => 0 ], [ 'id' => $id ], [ '%s', '%f' ], [ '%d' ] );
         } else {
+            if ( self::$attachments ) {
+                self::$attachments->delete_all( $id, 'vol' );
+            }
             $wpdb->delete( self::table(), [ 'id' => $id ], [ '%d' ] );
         }
         wp_send_json_success();
+    }
+
+    public static function ajax_delete_attachment(): void {
+        self::guard();
+        $type = isset( $_POST['type'] ) ? sanitize_key( $_POST['type'] ) : '';
+        if ( $type !== 'vol' || ! self::$attachments ) {
+            wp_send_json_error( 'Invalid attachment type.' );
+        }
+        self::$attachments->ajax_delete();
+    }
+
+    public static function ajax_download_attachment(): void {
+        check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'Forbidden', '', [ 'response' => 403 ] );
+        }
+        $type = isset( $_GET['type'] ) ? sanitize_key( $_GET['type'] ) : '';
+        if ( $type !== 'vol' || ! self::$attachments ) {
+            wp_die( 'Invalid attachment type.', '', [ 'response' => 400 ] );
+        }
+        self::$attachments->ajax_download();
     }
 
     /**
@@ -364,13 +567,16 @@ class Volunteers {
         header( 'Content-Disposition: attachment; filename="vrijwilligersvergoedingen-' . $year . '.csv"' );
         $out = fopen( 'php://output', 'w' );
         fwrite( $out, "\xEF\xBB\xBF" ); // BOM, so Excel reads UTF-8
-        fputcsv( $out, [ 'Naam', 'Omschrijving', 'Begindatum', 'Einddatum', 'Bedrag (EUR)' ], ';', '"', '' );
+        fputcsv( $out, [ 'Naam', 'Soort', 'Omschrijving', 'Begindatum', 'Einddatum', 'Km', 'Tarief (EUR/km)', 'Bedrag (EUR)' ], ';', '"', '' );
         foreach ( $rows as $r ) {
             fputcsv( $out, [
                 self::csv_safe( $r->person_name ),
+                self::csv_safe( self::type_label( $r->comp_type ?? 'forfait', $r->travel_mode ?? '' ) ),
                 self::csv_safe( $r->label ),
                 $r->start_date,
                 $r->end_date ?: '',
+                $r->km !== null ? number_format( (float) $r->km, 2, ',', '' ) : '',
+                $r->km_rate !== null ? number_format( (float) $r->km_rate, 4, ',', '' ) : '',
                 number_format( (float) $r->amount, 2, ',', '' ),
             ], ';', '"', '' );
         }

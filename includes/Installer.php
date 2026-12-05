@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'emevzw_db_version';
-    const DB_VERSION        = '9';
+    const DB_VERSION        = '11';
 
     /**
      * Activation hook. WordPress calls it once, also for a network activation
@@ -118,6 +118,25 @@ class Installer {
                 $wpdb->query( "ALTER TABLE `$table` ADD COLUMN person_id BIGINT UNSIGNED DEFAULT NULL AFTER id, ADD KEY idx_person_id (person_id)" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             }
         }
+
+        if ( $current_version < 10 ) {
+            $table   = "{$wpdb->prefix}emevzw_vol_comp";
+            $columns = $wpdb->get_col( "DESCRIBE `$table`", 0 ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            if ( ! in_array( 'comp_type', $columns, true ) ) {
+                $wpdb->query( "ALTER TABLE `$table` ADD COLUMN comp_type VARCHAR(20) NOT NULL DEFAULT 'forfait' AFTER label" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
+            if ( ! in_array( 'travel_mode', $columns, true ) ) {
+                $wpdb->query( "ALTER TABLE `$table` ADD COLUMN travel_mode VARCHAR(10) NOT NULL DEFAULT '' AFTER comp_type" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
+            if ( ! in_array( 'km', $columns, true ) ) {
+                $wpdb->query( "ALTER TABLE `$table` ADD COLUMN km DECIMAL(8,2) DEFAULT NULL AFTER travel_mode" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
+            if ( ! in_array( 'km_rate', $columns, true ) ) {
+                $wpdb->query( "ALTER TABLE `$table` ADD COLUMN km_rate DECIMAL(8,4) DEFAULT NULL AFTER km" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
+        }
+
+        // v11: no schema change; new comp_type values ('public_transport') and settings only.
     }
 
     public static function deactivate( bool $network_deactivating = false ): void {
@@ -261,6 +280,7 @@ class Installer {
 
         // ── Volunteer compensations (vrijwilligersvergoedingen) ──────────
         // person_id = EME person; person_name is a snapshot so the list stays nominative.
+        // comp_type: forfait (plafond day/year), cost_actual/cost_flat (expenses), km (per km).
         // status: proposed (from a task signup, does not count yet), confirmed, ignored.
         // journal_id: optional link to an eme-accounting journal entry (many rows can share one entry).
         $wpdb->query( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}emevzw_vol_comp (
@@ -268,6 +288,10 @@ class Installer {
             person_id       INT UNSIGNED    NOT NULL,
             person_name     VARCHAR(160)    NOT NULL DEFAULT '',
             label           VARCHAR(150)    NOT NULL DEFAULT '',
+            comp_type       VARCHAR(20)     NOT NULL DEFAULT 'forfait',
+            travel_mode     VARCHAR(10)     NOT NULL DEFAULT '',
+            km              DECIMAL(8,2)             DEFAULT NULL,
+            km_rate         DECIMAL(8,4)             DEFAULT NULL,
             start_date      DATE            NOT NULL,
             end_date        DATE                     DEFAULT NULL,
             amount          DECIMAL(8,2)    NOT NULL DEFAULT 0.00,

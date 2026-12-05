@@ -194,22 +194,32 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
 <h3><?php esc_html_e( 'Vrijwilligersvergoedingen', 'eme-vzw-helper' ); ?></h3>
 <div class="vzw-row">
     <div class="vzw-field">
-        <label><?php esc_html_e( 'Dagplafond (€ per vrijwilliger)', 'eme-vzw-helper' ); ?></label>
+        <label><?php esc_html_e( 'Dagplafond forfait (€ per vrijwilliger)', 'eme-vzw-helper' ); ?></label>
         <input type="number" step="0.01" min="0" name="vol_day_limit" value="<?php echo esc_attr( $config->vol_day_limit ?? 0 ); ?>">
     </div>
     <div class="vzw-field">
-        <label><?php esc_html_e( 'Jaarplafond (€ per vrijwilliger)', 'eme-vzw-helper' ); ?></label>
+        <label><?php esc_html_e( 'Jaarplafond forfait (€ per vrijwilliger)', 'eme-vzw-helper' ); ?></label>
         <input type="number" step="0.01" min="0" name="vol_year_limit" value="<?php echo esc_attr( $config->vol_year_limit ?? 0 ); ?>">
     </div>
     <div class="vzw-field">
-        <label><?php esc_html_e( 'Plafonds gelden voor jaar', 'eme-vzw-helper' ); ?></label>
+        <label><?php esc_html_e( 'Max. kilometertarief auto (€/km)', 'eme-vzw-helper' ); ?></label>
+        <input type="number" step="0.0001" min="0" name="vol_km_rate_car" value="<?php echo esc_attr( $config->vol_km_rate_car ?? 0 ); ?>">
+        <span class="description"><?php esc_html_e( 'Maximum per km; per vergoeding mag je een lager tarief ingeven.', 'eme-vzw-helper' ); ?></span>
+    </div>
+    <div class="vzw-field">
+        <label><?php esc_html_e( 'Max. kilometertarief fiets (€/km)', 'eme-vzw-helper' ); ?></label>
+        <input type="number" step="0.0001" min="0" name="vol_km_rate_bike" value="<?php echo esc_attr( $config->vol_km_rate_bike ?? 0 ); ?>">
+        <span class="description"><?php esc_html_e( 'Maximum per km; per vergoeding mag je een lager tarief ingeven.', 'eme-vzw-helper' ); ?></span>
+    </div>
+    <div class="vzw-field">
+        <label><?php esc_html_e( 'Plafonds/tarieven gelden voor jaar', 'eme-vzw-helper' ); ?></label>
         <input type="number" min="2000" max="2100" name="vol_limits_year" value="<?php echo esc_attr( $config->vol_limits_year ?? '' ); ?>">
-        <span class="description"><?php esc_html_e( 'De plafonds worden elk jaar geïndexeerd. Zodra dit jaar ouder is dan het huidige, krijg je een melding op de pagina Vrijwilligers.', 'eme-vzw-helper' ); ?></span>
+        <span class="description"><?php esc_html_e( 'De forfaitplafonds en kilometertarieven worden jaarlijks geïndexeerd. Zodra dit jaar ouder is dan het huidige, krijg je een melding op de pagina Vrijwilligers.', 'eme-vzw-helper' ); ?></span>
     </div>
     <div class="vzw-field" style="flex:2">
         <label><?php esc_html_e( 'Link om de actuele bedragen op te zoeken', 'eme-vzw-helper' ); ?></label>
         <input type="url" name="vol_limits_url" value="<?php echo esc_attr( $config->vol_limits_url ?? '' ); ?>">
-        <span class="description"><?php esc_html_e( 'Vrij te kiezen (bv. een pagina van je sociaal secretariaat of van de overheid).', 'eme-vzw-helper' ); ?></span>
+        <span class="description"><?php esc_html_e( 'De dag-/jaarplafonds gelden enkel voor de forfaitaire vergoeding. Kilometervergoeding (auto/fiets, max tarief) en openbaar vervoer (met bewijs) vallen onder één gezamenlijk jaarmaximum = 2000 × max. km-tarief auto. Werkelijke kostenvergoedingen (met bewijs) vallen niet onder deze forfaitplafonds.', 'eme-vzw-helper' ); ?></span>
     </div>
 </div>
 

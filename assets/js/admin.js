@@ -103,6 +103,17 @@
         .catch(() => (onError || alert)('Verbindingsfout met server.'));
     }
 
+    // Like ajax(), but accepts a ready FormData (used for file uploads).
+    function ajaxForm(formData, onSuccess, onError) {
+        fetch(ajaxUrl, { method: 'POST', body: formData })
+        .then(response => response.json())
+        .then(r => {
+            if (r.success) { onSuccess && onSuccess(r.data); }
+            else { (onError || alert)(r.data || 'Er is een fout opgetreden.'); }
+        })
+        .catch(() => (onError || alert)('Verbindingsfout met server.'));
+    }
+
     // Helper: find all matching elements inside container
     function findAll(container, selector) {
         return Array.from(container.querySelectorAll(selector));
@@ -618,12 +629,42 @@
     function handleVolConfirm(btn) {
         const row = btn.closest('tr');
         const amount = row.querySelector('.vzw-vol-amount').value;
-        volPost('eme_vzw_confirm_vol', { id: btn.dataset.id, amount }, () => location.reload());
+        const typeEl = row.querySelector('.vzw-vol-type');
+        const travelEl = row.querySelector('.vzw-vol-travel');
+        const kmEl = row.querySelector('.vzw-vol-km');
+        const rateEl = row.querySelector('.vzw-vol-km-rate');
+        const proofEl = row.querySelector('.vzw-vol-proof');
+        const data = { id: btn.dataset.id, amount, comp_type: typeEl ? typeEl.value : 'forfait' };
+        if (travelEl) data.travel_mode = travelEl.value;
+        if (kmEl) data.km = kmEl.value;
+        if (rateEl) data.km_rate = rateEl.value;
+        const send = (force) => {
+            const fd = new FormData();
+            buildFormData({ action: 'eme_vzw_confirm_vol', nonce, ...data, ...(force ? { force: 1 } : {}) }, fd);
+            if (proofEl) Array.from(proofEl.files || []).forEach(f => fd.append('files[]', f));
+            ajaxForm(fd, () => location.reload(), (err) => {
+                if (!force && err && typeof err === 'object' && Array.isArray(err.confirm)) {
+                    vzwConfirm(err.confirm.join('\n') + '\n\n' + i18n.vol_over_limit, { confirmLabel: i18n.vol_save_anyway, danger: true })
+                        .then(ok => { if (ok) send(true); });
+                } else { alert(err); }
+            });
+        };
+        send(false);
     }
 
     async function handleVolDelete(btn) {
         if (btn.dataset.confirm && !(await vzwConfirm(i18n.vol_confirm_delete, { danger: true }))) return;
         ajax('eme_vzw_delete_vol', { id: btn.dataset.id }, () => location.reload());
+    }
+
+    async function handleVolDeleteUpload(btn) {
+        const ok = await vzwConfirm(i18n.confirm_delete || i18n.vol_confirm_delete, { danger: true });
+        if (!ok) return;
+        const p = btn.closest('.del_upload-button');
+        ajax('eme_vzw_del_vol_attachment', { id: p.dataset.id, name: p.dataset.name, type: p.dataset.type, random_id: p.dataset.random_id, key: p.dataset.key }, () => {
+            const span = document.getElementById('span_' + p.dataset.random_id);
+            if (span) span.remove();
+        });
     }
 
     function handleVolImport(btn) {
@@ -656,6 +697,7 @@
         'vzw-vol-confirm':      handleVolConfirm,
         'vzw-vol-delete':       handleVolDelete,
         'vzw-vol-import':       handleVolImport,
+        'del_upload-button':    handleVolDeleteUpload,
     };
     document.addEventListener('click', function(e) {
         for (const [cls, handler] of Object.entries(clickHandlers)) {
@@ -687,14 +729,72 @@
     }
     const volForm = document.getElementById('vzw-vol-form');
     if (volForm) {
+        const typeSel = volForm.querySelector('#vzw-vol-comp-type');
+        const travelSel = volForm.querySelector('select[name="travel_mode"]');
+        const kmRateInput = volForm.querySelector('input[name="km_rate"]');
+        const syncVolType = () => {
+            const v = typeSel ? typeSel.value : 'forfait';
+            const isKm = v === 'km';
+            const isPt = v === 'public_transport';
+            const needsProof = isKm || isPt || v === 'cost_actual';
+            volForm.querySelectorAll('.vzw-vol-km-only').forEach(el => { el.style.display = isKm ? '' : 'none'; });
+            volForm.querySelectorAll('.vzw-vol-proof-only').forEach(el => { el.style.display = needsProof ? '' : 'none'; });
+            const amountWrap = volForm.querySelector('.vzw-vol-amount-wrap');
+            if (amountWrap) amountWrap.style.display = isKm ? 'none' : '';
+        };
+        const syncRate = () => {
+            if (!typeSel || typeSel.value !== 'km' || !kmRateInput || !travelSel) return;
+            const max = parseFloat(travelSel.selectedOptions[0]?.dataset.max || '0') || 0;
+            kmRateInput.max = max > 0 ? String(max) : '';
+            if (!kmRateInput.value || parseFloat(kmRateInput.value) > max) kmRateInput.value = max > 0 ? String(max) : '';
+        };
+        if (typeSel) { typeSel.addEventListener('change', () => { syncVolType(); syncRate(); }); syncVolType(); }
+        if (travelSel) { travelSel.addEventListener('change', syncRate); syncRate(); }
         volForm.addEventListener('submit', function(e) {
             e.preventDefault();
             const persons = Array.from(this.querySelector('select[name="persons[]"]').selectedOptions).map(o => o.value);
+            const fd = new FormData(this);
             const data = { persons };
-            new FormData(this).forEach((value, key) => { if (key !== 'persons[]') data[key] = value; });
-            volPost('eme_vzw_save_vol', data, () => location.reload());
+            fd.forEach((value, key) => { if (key !== 'persons[]' && !(value instanceof File)) data[key] = value; });
+            const submitVol = (force) => {
+                const post = () => {
+                    const fd2 = new FormData();
+                    buildFormData({ action: 'eme_vzw_save_vol', nonce, ...data, ...(force ? { force: 1 } : {}) }, fd2);
+                    this.querySelectorAll('input[type="file"][name="files[]"]').forEach(inp => {
+                        Array.from(inp.files || []).forEach(f => fd2.append('files[]', f));
+                    });
+                    ajaxForm(fd2, () => location.reload(), (err) => {
+                        if (!force && err && typeof err === 'object' && Array.isArray(err.confirm)) {
+                            vzwConfirm(err.confirm.join('\n') + '\n\n' + i18n.vol_over_limit, { confirmLabel: i18n.vol_save_anyway, danger: true })
+                                .then(ok => { if (ok) submitVol(true); });
+                        } else { alert(err); }
+                    });
+                };
+                post();
+            };
+            submitVol(false);
         });
     }
+    document.querySelectorAll('.vzw-vol-type').forEach(sel => {
+        const row = sel.closest('tr');
+        const sync = () => {
+            const isKm = sel.value === 'km';
+            const kmf = row.querySelector('.vzw-vol-km-fields');
+            if (kmf) kmf.style.display = isKm ? '' : 'none';
+            const amt = row.querySelector('.vzw-vol-amount');
+            if (amt) { amt.disabled = isKm; if (isKm) amt.value = ''; }
+            const rate = row.querySelector('.vzw-vol-km-rate');
+            const travel = row.querySelector('.vzw-vol-travel');
+            if (isKm && rate && travel) {
+                const max = parseFloat(travel.selectedOptions[0]?.dataset.max || '0') || 0;
+                rate.max = max > 0 ? String(max) : '';
+                if (!rate.value || parseFloat(rate.value) > max) rate.value = max > 0 ? String(max) : '';
+            }
+        };
+        sel.addEventListener('change', sync); sync();
+        const travel = row.querySelector('.vzw-vol-travel');
+        if (travel) travel.addEventListener('change', sync);
+    });
     const configForm = document.getElementById('vzw-config-form');
     if (configForm) {
         configForm.addEventListener('submit', function(e) {
