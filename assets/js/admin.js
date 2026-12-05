@@ -939,11 +939,14 @@
             const amountWrap = volForm.querySelector('.vzw-vol-amount-wrap');
             if (amountWrap) amountWrap.style.display = isKm ? 'none' : '';
         };
+        let rateTouched = false; // true once the user typed their own rate
+        if (kmRateInput) kmRateInput.addEventListener('input', () => { rateTouched = true; });
         const syncRate = () => {
             if (!typeSel || typeSel.value !== 'km' || !kmRateInput || !travelSel) return;
             const max = parseFloat(travelSel.selectedOptions[0]?.dataset.max || '0') || 0;
             kmRateInput.max = max > 0 ? String(max) : '';
-            if (!kmRateInput.value || parseFloat(kmRateInput.value) > max) kmRateInput.value = max > 0 ? String(max) : '';
+            // default = max rate of the chosen vehicle; keep an own (lower) rate
+            if (!rateTouched || !kmRateInput.value || parseFloat(kmRateInput.value) > max) kmRateInput.value = max > 0 ? String(max) : '';
         };
         if (typeSel) { typeSel.addEventListener('change', () => { syncVolType(); syncRate(); }); syncVolType(); }
         if (travelSel) { travelSel.addEventListener('change', syncRate); syncRate(); }
@@ -985,12 +988,15 @@
             if (isKm && rate && travel) {
                 const max = parseFloat(travel.selectedOptions[0]?.dataset.max || '0') || 0;
                 rate.max = max > 0 ? String(max) : '';
-                if (!rate.value || parseFloat(rate.value) > max) rate.value = max > 0 ? String(max) : '';
+                // default = max rate of the chosen vehicle; keep an own (lower) rate
+                if (rate.dataset.touched !== '1' || !rate.value || parseFloat(rate.value) > max) rate.value = max > 0 ? String(max) : '';
             }
         };
         sel.addEventListener('change', sync); sync();
         const travel = row.querySelector('.vzw-vol-travel');
         if (travel) travel.addEventListener('change', sync);
+        const rateInp = row.querySelector('.vzw-vol-km-rate');
+        if (rateInp) rateInp.addEventListener('input', () => { rateInp.dataset.touched = '1'; });
     });
     const configForm = document.getElementById('vzw-config-form');
     if (configForm) {

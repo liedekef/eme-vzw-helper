@@ -485,8 +485,10 @@ class Volunteers {
         }
         $rate_for_check = $km_rate_in;
         [ $amount, $travel_mode, $km_val, $km_rate ] = self::compute_amount( $comp_type, $amount_in, $travel, $km, $km_rate_in );
-        if ( $amount < 0 ) {
-            wp_send_json_error( __( 'Het bedrag mag niet negatief zijn.', 'eme-vzw-helper' ) );
+        if ( $amount <= 0 ) {
+            wp_send_json_error( $comp_type === 'km'
+                ? __( 'Het bedrag moet groter zijn dan 0. Geef een aantal km en een tarief op (of stel het maximumtarief in bij de instellingen).', 'eme-vzw-helper' )
+                : __( 'Het bedrag moet groter zijn dan 0.', 'eme-vzw-helper' ) );
         }
         $amounts = $each ? array_fill( 0, count( $persons ), $amount ) : self::split_amount( $amount, count( $persons ) );
         $kms     = ( $comp_type === 'km' ) ? ( $each ? array_fill( 0, count( $persons ), $km_val ) : self::split_amount( (float) $km_val, count( $persons ) ) ) : array_fill( 0, count( $persons ), null );
@@ -552,8 +554,10 @@ class Volunteers {
         }
         $rate_for_check = $km_rate_in;
         [ $amount, $travel_mode, $km_val, $km_rate ] = self::compute_amount( $comp_type, $amount_in, $travel, $km, $km_rate_in );
-        if ( $amount < 0 ) {
-            wp_send_json_error( __( 'Ongeldige gegevens.', 'eme-vzw-helper' ) );
+        if ( $amount <= 0 ) {
+            wp_send_json_error( $comp_type === 'km'
+                ? __( 'Het bedrag moet groter zijn dan 0. Geef een aantal km en een tarief op (of stel het maximumtarief in bij de instellingen).', 'eme-vzw-helper' )
+                : __( 'Het bedrag moet groter zijn dan 0.', 'eme-vzw-helper' ) );
         }
         if ( empty( $_POST['force'] ) ) {
             $warnings = self::limit_warnings( (int) $row->person_id, $row->person_name, $amount, $row->start_date, $comp_type, $id, $travel_mode, (float) ( $km_val ?? 0 ), $rate_for_check ?? $km_rate );
