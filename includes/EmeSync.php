@@ -194,20 +194,20 @@ class EmeSync {
 
     public static function ajax_suggest_links(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'board' ) ) wp_send_json_error();
         wp_send_json_success( [ 'items' => self::suggest_links() ] );
     }
 
     public static function ajax_confirm_links(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'board' ) ) wp_send_json_error();
         $links = isset( $_POST['links'] ) && is_array( $_POST['links'] ) ? $_POST['links'] : []; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         wp_send_json_success( [ 'linked' => self::apply_links( $links ) ] );
     }
 
     public static function ajax_sync_group(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'board' ) ) wp_send_json_error();
         wp_send_json_success( [ 'members' => self::sync_to_group() ] );
     }
 }

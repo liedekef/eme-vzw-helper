@@ -1,16 +1,178 @@
 <?php
 // phpcs:ignoreFile WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 defined( 'ABSPATH' ) || exit;
+
+use EMEVzw\Capabilities;
+
 $config = EMEVzw\Config::get();
 $emevzw_helper_delete_on_uninstall = get_option('emevzw_helper_delete_on_uninstall');
 $eme_groups = EMEVzw\EmeSync::group_options();
+
+if ( isset( $_POST['emevzw_access_nonce'] )
+    && Capabilities::can_manage( 'settings' )
+    && check_admin_referer( 'emevzw_access_save', 'emevzw_access_nonce' ) ) {
+    Capabilities::handle_save();
+    echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Toegangsrechten opgeslagen.', 'eme-vzw-helper' ) . '</p></div>';
+}
+
+$active_tab = sanitize_key( $_GET['tab'] ?? 'general' );
+$base_url   = admin_url( 'admin.php?page=emevzwhelper-config' );
 ?>
 <div class="wrap vzw-wrap">
 <h1><?php esc_html_e( 'Instellingen VZW', 'eme-vzw-helper' ); ?></h1>
 
+<nav class="nav-tab-wrapper wp-clearfix" style="margin-bottom:1.5em">
+    <a href="<?php echo esc_url( add_query_arg( 'tab', 'general', $base_url ) ); ?>" class="nav-tab <?php echo $active_tab === 'general' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Algemeen', 'eme-vzw-helper' ); ?></a>
+    <a href="<?php echo esc_url( add_query_arg( 'tab', 'volunteers', $base_url ) ); ?>" class="nav-tab <?php echo $active_tab === 'volunteers' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Vrijwilligers', 'eme-vzw-helper' ); ?></a>
+    <a href="<?php echo esc_url( add_query_arg( 'tab', 'access', $base_url ) ); ?>" class="nav-tab <?php echo $active_tab === 'access' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Toegangsbeheer', 'eme-vzw-helper' ); ?></a>
+    <a href="<?php echo esc_url( add_query_arg( 'tab', 'advanced', $base_url ) ); ?>" class="nav-tab <?php echo $active_tab === 'advanced' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Geavanceerd', 'eme-vzw-helper' ); ?></a>
+</nav>
+
+<?php if ( $active_tab === 'access' ) : ?>
+
+<div class="eme-acc-form-box vzw-form-box">
+    <h2><?php esc_html_e( 'Toegangsbeheer', 'eme-vzw-helper' ); ?></h2>
+    <p class="description">
+        <?php esc_html_e( 'Kies per WordPress-rol een profiel. "Aangepast" opent de detailmatrix per pagina (lezen / beheren).', 'eme-vzw-helper' ); ?>
+        <br>
+        <strong><?php esc_html_e( 'Opmerking:', 'eme-vzw-helper' ); ?></strong>
+        <?php esc_html_e( 'Gebruikers met de WordPress-capaciteit "manage_options" (doorgaans beheerders) hebben altijd volledige toegang, ongeacht deze instellingen.', 'eme-vzw-helper' ); ?>
+    </p>
+
+    <form method="post">
+        <?php wp_nonce_field( 'emevzw_access_save', 'emevzw_access_nonce' ); ?>
+        <input type="hidden" name="tab" value="access">
+
+        <table class="widefat striped" style="max-width:980px;margin-top:1em">
+            <thead>
+                <tr>
+                    <th style="width:180px"><?php esc_html_e( 'Rol', 'eme-vzw-helper' ); ?></th>
+                    <th style="width:260px"><?php esc_html_e( 'Profiel', 'eme-vzw-helper' ); ?></th>
+                    <th><?php esc_html_e( 'Detailinstellingen', 'eme-vzw-helper' ); ?></th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ( wp_roles()->roles as $role_slug => $role_data ) :
+                $role_label     = translate_user_role( $role_data['name'] );
+                $current_profile = Capabilities::detect_profile( $role_slug );
+                $is_custom       = ( $current_profile === 'custom' );
+                $role_obj        = get_role( $role_slug );
+                $custom_open     = $is_custom;
+            ?>
+                <tr data-role="<?php echo esc_attr( $role_slug ); ?>">
+                    <td>
+                        <strong><?php echo esc_html( $role_label ); ?></strong><br>
+                        <code style="font-size:11px"><?php echo esc_html( $role_slug ); ?></code>
+                    </td>
+                    <td>
+                        <select name="emevzw_profile[<?php echo esc_attr( $role_slug ); ?>]"
+                                class="emevzw-profile-select"
+                                data-role="<?php echo esc_attr( $role_slug ); ?>"
+                                style="width:100%;max-width:240px">
+                            <?php foreach ( Capabilities::PROFILES as $slug => $profile ) : ?>
+                                <option value="<?php echo esc_attr( $slug ); ?>"
+                                    <?php selected( $current_profile, $slug ); ?>>
+                                    <?php echo esc_html( $profile['label'] ); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <p class="description emevzw-profile-desc" style="margin:4px 0 0">
+                            <?php echo esc_html( Capabilities::PROFILES[ $current_profile ]['description'] ?? '' ); ?>
+                        </p>
+                    </td>
+                    <td>
+                        <details class="emevzw-custom-details" <?php echo $custom_open ? 'open' : ''; ?>>
+                            <summary style="cursor:pointer;color:#2271b1">
+                                <?php esc_html_e( 'Per-pagina instellingen', 'eme-vzw-helper' ); ?>
+                                <?php if ( $is_custom ) : ?>
+                                    <span style="color:#d63638;font-size:11px;margin-left:6px">
+                                        (<?php esc_html_e( 'aangepast', 'eme-vzw-helper' ); ?>)
+                                    </span>
+                                <?php endif; ?>
+                            </summary>
+                            <table class="widefat" style="margin-top:8px;max-width:520px">
+                                <thead>
+                                    <tr>
+                                        <th><?php esc_html_e( 'Pagina', 'eme-vzw-helper' ); ?></th>
+                                        <th style="width:130px"><?php esc_html_e( 'Niveau', 'eme-vzw-helper' ); ?></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                <?php foreach ( Capabilities::PAGES as $page => $page_label ) :
+                                    $can_view    = $role_obj && $role_obj->has_cap( Capabilities::cap_view( $page ) );
+                                    $can_manage  = $role_obj && $role_obj->has_cap( Capabilities::cap_manage( $page ) );
+                                    $level = $can_manage ? 'manage' : ( $can_view ? 'view' : 'none' );
+                                ?>
+                                    <tr>
+                                        <td><?php echo esc_html( $page_label ); ?></td>
+                                        <td>
+                                            <select name="emevzw_caps[<?php echo esc_attr( $role_slug ); ?>][<?php echo esc_attr( $page ); ?>]"
+                                                    style="width:100%">
+                                                <option value="none"   <?php selected( $level, 'none' ); ?>><?php esc_html_e( '— Geen —', 'eme-vzw-helper' ); ?></option>
+                                                <option value="view"   <?php selected( $level, 'view' ); ?>><?php esc_html_e( 'Lezen', 'eme-vzw-helper' ); ?></option>
+                                                <option value="manage" <?php selected( $level, 'manage' ); ?>><?php esc_html_e( 'Beheren', 'eme-vzw-helper' ); ?></option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </details>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+
+        <p style="margin-top:1em">
+            <button type="submit" class="button button-primary"><?php esc_html_e( 'Toegangsrechten opslaan', 'eme-vzw-helper' ); ?></button>
+        </p>
+    </form>
+</div>
+
+<script>
+(function () {
+    const profiles = <?php echo wp_json_encode(
+        array_map( fn( $p ) => [
+            'label'       => $p['label'],
+            'description' => $p['description'],
+            'caps'        => $p['caps'] ?? [],
+        ], Capabilities::PROFILES )
+    ); ?>;
+
+    function syncRow(select) {
+        const row   = select.closest('tr');
+        const slug  = select.value;
+        const desc  = row.querySelector('.emevzw-profile-desc');
+        const caps  = profiles[slug]?.caps ?? {};
+        const isCustom = (slug === 'custom');
+        if (desc) desc.textContent = profiles[slug]?.description ?? '';
+        row.querySelectorAll('select[name^="emevzw_caps"]').forEach(sel => {
+            const m = sel.name.match(/\[([^\]]+)\]$/);
+            if (!m) return;
+            const page = m[1];
+            if (!isCustom && caps[page] !== undefined) {
+                sel.value = caps[page];
+            }
+            sel.disabled = !isCustom;
+        });
+    }
+
+    document.querySelectorAll('.emevzw-profile-select').forEach(select => {
+        syncRow(select);
+        select.addEventListener('change', () => syncRow(select));
+    });
+})();
+</script>
+
+<?php else : ?>
+
 <div class="vzw-form-box">
-<h2><?php esc_html_e( 'Identificatie', 'eme-vzw-helper' ); ?></h2>
 <form id="vzw-config-form">
+
+<?php if ( $active_tab === 'general' ) : ?>
+
+<h2><?php esc_html_e( 'Identificatie', 'eme-vzw-helper' ); ?></h2>
 
 <div class="vzw-row">
     <div class="vzw-field" style="flex:2;min-width:260px">
@@ -26,17 +188,11 @@ $eme_groups = EMEVzw\EmeSync::group_options();
         <input type="text" name="vzw_number" value="<?php echo esc_attr( $config->vzw_number ?? '' ); ?>" placeholder="0000.000.000">
     </div>
     <div class="vzw-field" style="max-width:275px">
-        <label>
-            <?php esc_html_e( 'Rechtsvorm', 'eme-vzw-helper' ); ?>
-            <button type="button" class="vzw-help-btn" command="show-modal" commandfor="vzw-help-legal-form">?</button>
-        </label>
+        <label><?php esc_html_e( 'Rechtsvorm', 'eme-vzw-helper' ); ?> <button type="button" class="vzw-help-btn" command="show-modal" commandfor="vzw-help-legal-form">?</button></label>
         <input type="text" name="vzw_legal_form" value="<?php echo esc_attr( $config->vzw_legal_form ?? '' ); ?>">
     </div>
     <div class="vzw-field" style="max-width:180px">
-        <label>
-            <?php esc_html_e( 'Rechtsvorm (afkorting)', 'eme-vzw-helper' ); ?>
-            <button type="button" class="vzw-help-btn" command="show-modal" commandfor="vzw-help-legal-form">?</button>
-        </label>
+        <label><?php esc_html_e( 'Rechtsvorm (afkorting)', 'eme-vzw-helper' ); ?> <button type="button" class="vzw-help-btn" command="show-modal" commandfor="vzw-help-legal-form">?</button></label>
         <input type="text" name="vzw_legal_short_form" value="<?php echo esc_attr( $config->vzw_legal_short_form ?? '' ); ?>">
     </div>
 </div>
@@ -84,20 +240,15 @@ $eme_groups = EMEVzw\EmeSync::group_options();
 
 <div class="vzw-row">
     <div class="vzw-field">
-        <label>
-            <input type="checkbox" name="vat_liable" value="1" <?php echo checked( 1, (int) ( $config->vat_liable ?? 0 ), false ); ?>>
-            <?php esc_html_e( 'De vereniging is BTW-plichtig', 'eme-vzw-helper' ); ?>
-        </label>
+        <input type="hidden" name="vat_liable" value="0">
+        <label><input type="checkbox" name="vat_liable" value="1" <?php echo checked( 1, (int) ( $config->vat_liable ?? 0 ), false ); ?>> <?php esc_html_e( 'De vereniging is BTW-plichtig', 'eme-vzw-helper' ); ?></label>
         <span class="description"><?php esc_html_e( 'Vink aan als de VZW onderworpen is aan de BTW-aangifte. Hierdoor verschijnen BTW-deadlines in het dashboard.', 'eme-vzw-helper' ); ?></span>
     </div>
 </div>
 
 <div class="vzw-row">
     <div class="vzw-field" style="flex:2">
-        <label>
-            <?php esc_html_e( 'Bevoegde Ondernemingsrechtbank', 'eme-vzw-helper' ); ?>
-            <button type="button" class="vzw-help-btn" command="show-modal" commandfor="vzw-help-rpr">?</button>
-        </label>
+        <label><?php esc_html_e( 'Bevoegde Ondernemingsrechtbank', 'eme-vzw-helper' ); ?> <button type="button" class="vzw-help-btn" command="show-modal" commandfor="vzw-help-rpr">?</button></label>
         <input type="text" name="court" value="<?php echo esc_attr( $config->court ?? '' ); ?>" placeholder="Ondernemingsrechtbank">
         <p class="description"><?php esc_html_e( 'Voorbeeld: "RPR Antwerpen, afdeling Mechelen". Klik op het help-icoontje voor de correcte vereiste vermelding.', 'eme-vzw-helper' ); ?></p>
     </div>
@@ -111,49 +262,32 @@ $eme_groups = EMEVzw\EmeSync::group_options();
     <p><?php esc_html_e( 'RPR is de afkorting voor rechtspersonenregister. De plaats die na RPR weergegeven wordt, geeft aan onder welk gerechtelijk arrondissement een rechtspersoon valt of maw welke ondernemingsrechtbank of rechtbank van koophandel bevoegd is.', 'eme-vzw-helper' ); ?></p>
     <p><?php esc_html_e( 'Artikel 2:20 van het Wetboek van vennootschappen en verenigingen (WVV) verplicht rechtspersonen om op al hun uitgaande correspondentie (zoals facturen) het woord rechtspersonenregister of RPR, gevolgd door de rechtbank van de zetel van de rechtspersoon, te vermelden.', 'eme-vzw-helper' ); ?></p>
     <h4><?php esc_html_e( 'Welk RPR moet ik op gebruiken?', 'eme-vzw-helper' ); ?></h4>
-<p>
-De indeling van deze rechtbanken van koophandel is de volgende:<br>
-</p>
-<ul style='list-style: unset; padding-left: 10px'>
-<li><b>Antwerpen</b>, met afdelingen Antwerpen, Hasselt, Mechelen, Tongeren en Turnhout</li>
-<li><b>Brussel</b></li>
-<li><b>Gent</b>, met afdelingen Brugge, Dendermonde, Gent, Ieper, Kortrijk, Oostende, Oudenaarde en Veurne</li>
-<li><b>Leuven</b></li>
-<li><b>Nijvel</b></li>
-<li><b>Bergen-Charleroi</b>, met afdelingen Bergen, Charleroi en Doornik</li>
-<li><b>Luik</b>, met afdelingen Arlon, Dinant, Hoei, Luik, Marche-en-Famenne, Namen, Neufchâteau en Verviers</li>
-<li><b>Eupen</b></li>
-</ul>
-</p>
+    <p>De indeling van deze rechtbanken van koophandel is de volgende:<br></p>
+    <ul style='list-style: unset; padding-left: 10px'>
+    <li><b>Antwerpen</b>, met afdelingen Antwerpen, Hasselt, Mechelen, Tongeren en Turnhout</li>
+    <li><b>Brussel</b></li>
+    <li><b>Gent</b>, met afdelingen Brugge, Dendermonde, Gent, Ieper, Kortrijk, Oostende, Oudenaarde en Veurne</li>
+    <li><b>Leuven</b></li>
+    <li><b>Nijvel</b></li>
+    <li><b>Bergen-Charleroi</b>, met afdelingen Bergen, Charleroi en Doornik</li>
+    <li><b>Luik</b>, met afdelingen Arlon, Dinant, Hoei, Luik, Marche-en-Famenne, Namen, Neufchâteau en Verviers</li>
+    <li><b>Eupen</b></li>
+    </ul>
     <h4><?php esc_html_e( 'Officiële vermelding', 'eme-vzw-helper' ); ?></h4>
-<p>
-Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbeelden:<br>
-<ul style='list-style: unset; padding-left: 10px'>
-<li>RPR Gent, Afdeling Dendermonde</li>
-<li>RPR Leuven</li>
-</ul>
-</p>
+    <p>Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbeelden:<br></p>
+    <ul style='list-style: unset; padding-left: 10px'>
+    <li>RPR Gent, Afdeling Dendermonde</li>
+    <li>RPR Leuven</li>
+    </ul>
     <div class="dialog-footer"><button type="button" commandfor="vzw-help-rpr" command="close"><?php esc_html_e( 'Sluiten', 'eme-vzw-helper' ); ?></button></div>
 </dialog>
 
 <h3><?php esc_html_e( 'Boekjaar en valuta', 'eme-vzw-helper' ); ?></h3>
 <div class="vzw-row">
-    <div class="vzw-field" style="max-width:80px">
-        <label><?php esc_html_e( 'Start dag', 'eme-vzw-helper' ); ?></label>
-        <input type="number" name="fiscal_year_start_dd" value="<?php echo (int) ( $config->fiscal_year_start_dd ?? 1 ); ?>" min="1" max="31">
-    </div>
-    <div class="vzw-field" style="max-width:80px">
-        <label><?php esc_html_e( 'Start maand', 'eme-vzw-helper' ); ?></label>
-        <input type="number" name="fiscal_year_start_mm" value="<?php echo (int) ( $config->fiscal_year_start_mm ?? 1 ); ?>" min="1" max="12">
-    </div>
-    <div class="vzw-field" style="max-width:80px">
-        <label><?php esc_html_e( 'Einde dag', 'eme-vzw-helper' ); ?></label>
-        <input type="number" name="fiscal_year_end_dd" value="<?php echo (int) ( $config->fiscal_year_end_dd ?? 31 ); ?>" min="1" max="31">
-    </div>
-    <div class="vzw-field" style="max-width:80px">
-        <label><?php esc_html_e( 'Einde maand', 'eme-vzw-helper' ); ?></label>
-        <input type="number" name="fiscal_year_end_mm" value="<?php echo (int) ( $config->fiscal_year_end_mm ?? 12 ); ?>" min="1" max="12">
-    </div>
+    <div class="vzw-field" style="max-width:80px"><label><?php esc_html_e( 'Start dag', 'eme-vzw-helper' ); ?></label><input type="number" name="fiscal_year_start_dd" value="<?php echo (int) ( $config->fiscal_year_start_dd ?? 1 ); ?>" min="1" max="31"></div>
+    <div class="vzw-field" style="max-width:80px"><label><?php esc_html_e( 'Start maand', 'eme-vzw-helper' ); ?></label><input type="number" name="fiscal_year_start_mm" value="<?php echo (int) ( $config->fiscal_year_start_mm ?? 1 ); ?>" min="1" max="12"></div>
+    <div class="vzw-field" style="max-width:80px"><label><?php esc_html_e( 'Einde dag', 'eme-vzw-helper' ); ?></label><input type="number" name="fiscal_year_end_dd" value="<?php echo (int) ( $config->fiscal_year_end_dd ?? 31 ); ?>" min="1" max="31"></div>
+    <div class="vzw-field" style="max-width:80px"><label><?php esc_html_e( 'Einde maand', 'eme-vzw-helper' ); ?></label><input type="number" name="fiscal_year_end_mm" value="<?php echo (int) ( $config->fiscal_year_end_mm ?? 12 ); ?>" min="1" max="12"></div>
 </div>
 <div class="vzw-row">
     <div class="vzw-field" style="width:160px">
@@ -179,7 +313,6 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
         <label><?php esc_html_e( 'RPB – datum laatste aangifte', 'eme-vzw-helper' ); ?></label>
         <input type="date" name="rpb_last_confirmed" value="<?php echo esc_attr( $config->rpb_last_confirmed ?? '' ); ?>">
         <span class="description"><?php printf( //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            // translators: %s is the link to the official filing deadlines page.
             esc_html__( 'Datum waarop de aangifte rechtspersonenbelasting werd ingediend. De volgende deadline wordt automatisch berekend op het einde van 7 maanden na afsluiting vorig boekjaar. Deze termijn kan afwijken, zie %s', 'eme-vzw-helper' ),
             "<a href='https://financien.belgium.be/nl/E-services/biztax/indieningstermijnen-aangiften'>" . esc_html__( 'Indieningstermijnen aangiften', 'eme-vzw-helper' ) . "</a>"
         ); ?></span>
@@ -191,7 +324,30 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
     </div>
 </div>
 
-<h3><?php esc_html_e( 'Vrijwilligersvergoedingen', 'eme-vzw-helper' ); ?></h3>
+<fieldset style="border: 1px solid; padding: 0px 10px;">
+<h3><?php esc_html_e( 'Koppeling met Events Made Easy', 'eme-vzw-helper' ); ?></h3>
+<div class="vzw-row">
+    <div class="vzw-field" style="flex:2">
+        <input type="hidden" name="board_sync_enabled" value="0">
+        <label><input type="checkbox" name="board_sync_enabled" value="1" <?php echo checked( 1, (int) ( $config->board_sync_enabled ?? 0 ), false ); ?>> <?php esc_html_e( 'Actieve bestuurders met een EME-groep syncen', 'eme-vzw-helper' ); ?></label>
+        <span class="description"><?php esc_html_e( 'De helper is de bron: enkel actieve bestuurders met een gekoppelde EME-persoon komen in de groep. Bij elke wijziging worden toevoegingen en verwijderingen automatisch doorgevoerd. Rechtspersonen blijven buiten de groep.', 'eme-vzw-helper' ); ?></span>
+    </div>
+    <div class="vzw-field">
+        <label><?php esc_html_e( 'Doelgroep in EME', 'eme-vzw-helper' ); ?></label>
+        <select name="board_sync_group_id">
+            <option value="0"><?php esc_html_e( '— Geen —', 'eme-vzw-helper' ); ?></option>
+            <?php foreach ( $eme_groups as $group ): ?>
+            <option value="<?php echo (int) $group['group_id']; ?>" <?php echo selected( (int) ( $config->board_sync_group_id ?? 0 ), (int) $group['group_id'], false ); ?>><?php echo esc_html( $group['name'] ); ?></option>
+            <?php endforeach; ?>
+        </select>
+        <span class="description"><?php esc_html_e( 'Enkel statische groepen. De gekozen groep wordt door de helper beheerd: wie niet in de sync zit, wordt verwijderd. Bij een andere keuze blijft de vorige groep ongewijzigd.', 'eme-vzw-helper' ); ?></span>
+    </div>
+</div>
+</fieldset>
+
+<?php elseif ( $active_tab === 'volunteers' ) : ?>
+
+<h2><?php esc_html_e( 'Vrijwilligersvergoedingen', 'eme-vzw-helper' ); ?></h2>
 <div class="vzw-row">
     <div class="vzw-field">
         <label><?php esc_html_e( 'Dagplafond forfait (€ per vrijwilliger)', 'eme-vzw-helper' ); ?></label>
@@ -223,27 +379,8 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
     </div>
 </div>
 
-<fieldset style="border: 1px solid; padding: 0px 10px;">
+<fieldset style="border: 1px solid; padding: 0px 10px; margin-top:10px;">
 <h3><?php esc_html_e( 'Koppeling met Events Made Easy', 'eme-vzw-helper' ); ?></h3>
-<div class="vzw-row">
-    <div class="vzw-field" style="flex:2">
-        <label>
-            <input type="checkbox" name="board_sync_enabled" value="1" <?php echo checked( 1, (int) ( $config->board_sync_enabled ?? 0 ), false ); ?>>
-            <?php esc_html_e( 'Actieve bestuurders met een EME-groep syncen', 'eme-vzw-helper' ); ?>
-        </label>
-        <span class="description"><?php esc_html_e( 'De helper is de bron: enkel actieve bestuurders met een gekoppelde EME-persoon komen in de groep. Bij elke wijziging worden toevoegingen en verwijderingen automatisch doorgevoerd. Rechtspersonen blijven buiten de groep.', 'eme-vzw-helper' ); ?></span>
-    </div>
-    <div class="vzw-field">
-        <label><?php esc_html_e( 'Doelgroep in EME', 'eme-vzw-helper' ); ?></label>
-        <select name="board_sync_group_id">
-            <option value="0"><?php esc_html_e( '— Geen —', 'eme-vzw-helper' ); ?></option>
-            <?php foreach ( $eme_groups as $group ): ?>
-            <option value="<?php echo (int) $group['group_id']; ?>" <?php echo selected( (int) ( $config->board_sync_group_id ?? 0 ), (int) $group['group_id'], false ); ?>><?php echo esc_html( $group['name'] ); ?></option>
-            <?php endforeach; ?>
-        </select>
-        <span class="description"><?php esc_html_e( 'Enkel statische groepen. De gekozen groep wordt door de helper beheerd: wie niet in de sync zit, wordt verwijderd. Bij een andere keuze blijft de vorige groep ongewijzigd.', 'eme-vzw-helper' ); ?></span>
-    </div>
-</div>
 <div class="vzw-row">
     <div class="vzw-field">
         <label><?php esc_html_e( 'EME-groep van de vrijwilligers (optioneel)', 'eme-vzw-helper' ); ?></label>
@@ -257,6 +394,7 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
     </div>
     <div class="vzw-field" style="flex:2">
         <label><?php esc_html_e( 'Taakinschrijvingen van vrijwilligers importeren uit deze event-categorieën', 'eme-vzw-helper' ); ?></label>
+        <input type="hidden" name="vol_task_categories_present" value="1">
         <?php $vol_cats = array_map( 'intval', (array) ( $config->vol_task_categories ?? [] ) ); ?>
         <?php foreach ( eme_get_categories() as $cat ): ?>
         <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px">
@@ -269,10 +407,12 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
 </div>
 </fieldset>
 
+<?php elseif ( $active_tab === 'advanced' ) : ?>
+
+<h2 style="color:#d63638"><?php esc_html_e( 'Gevaarzone', 'eme-vzw-helper' ); ?></h2>
 <div class="vzw-row" style="border: 1px solid #d63638; padding: 10px; margin-top: 10px;">
     <div class="vzw-field">
-    <h2 style="color:#d63638"><?php esc_html_e( 'Gevaarzone', 'eme-vzw-helper' ); ?></h2>
-    <label><?php esc_html_e( 'Data verwijderen bij deactivatie', 'eme-vzw-helper' ); ?></label>
+        <label><?php esc_html_e( 'Data verwijderen bij deactivatie', 'eme-vzw-helper' ); ?></label>
         <select name="delete_on_uninstall">
             <option value="no"  <?php echo selected( 'no',  $emevzw_helper_delete_on_uninstall, false ); ?>><?php esc_html_e( 'Nee – data bewaren (aanbevolen)', 'eme-vzw-helper' ); ?></option>
             <option value="yes" <?php echo selected( 'yes', $emevzw_helper_delete_on_uninstall, false ); ?>><?php esc_html_e( 'Ja – ALLE data verwijderen bij uninstall', 'eme-vzw-helper' ); ?></option>
@@ -281,11 +421,15 @@ Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbe
     </div>
 </div>
 
+<?php endif; ?>
+
 <p><button type="submit" class="button button-primary submit-btn"><?php esc_html_e( 'Instellingen opslaan', 'eme-vzw-helper' ); ?></button></p>
 </form>
-
 </div>
 
+<?php if ( $active_tab === 'general' ) : ?>
 <?php require(EME_VZW_DIR . 'templates/usefull_links.php'); ?>
+<?php endif; ?>
 
+<?php endif; ?>
 </div>

@@ -30,6 +30,7 @@ class Installer {
 
     private static function activate_site(): void {
         self::install_site();
+        Capabilities::add_caps_to_admin();
         //flush_rewrite_rules();
         if ( ! wp_next_scheduled( 'eme_vzw_daily_check' ) ) {
             wp_schedule_event( time(), 'daily', 'eme_vzw_daily_check' );
@@ -49,6 +50,7 @@ class Installer {
             return;
         }
         self::install_site();
+        Capabilities::add_caps_to_admin();
     }
 
     /**
@@ -180,6 +182,7 @@ class Installer {
     }
 
     private static function uninstall_site(): void {
+        Capabilities::remove_all_caps();
         if ( get_option( 'emevzw_helper_delete_on_uninstall' ) !== 'yes' ) return;
         self::drop_tables();
         delete_option( self::DB_VERSION_OPTION );

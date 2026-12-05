@@ -155,53 +155,48 @@ class Config {
     }
 
     public static function save( array $data ): int|\WP_Error {
-        if ( ! empty( $_POST['delete_on_uninstall'] ) ) {
-            update_option( 'emevzw_helper_delete_on_uninstall', sanitize_key( $_POST['delete_on_uninstall'] ) );
+        if ( array_key_exists( 'delete_on_uninstall', $data ) ) {
+            update_option( 'emevzw_helper_delete_on_uninstall', sanitize_key( (string) $data['delete_on_uninstall'] ) );
         }
 
-        /*
-         * currency needs to be EUR
-        $currency = strtoupper( substr( eme_sanitize_request( $data['currency'] ?? 'EUR' ), 0, 3 ) );
-        if ( ! self::isValidCurrencyCode( $currency ) ) {
-        }*/
-        $currency = 'EUR';
+        $current = (array) get_option( self::OPTION_NAME, [] );
 
         $row = [
-            'vzw_name'             => eme_sanitize_request( $data['vzw_name'] ?? '' ),
-            'vzw_shortname'        => eme_sanitize_request( $data['vzw_shortname'] ?? '' ),
-            'vzw_number'           => eme_sanitize_request( $data['vzw_number'] ?? '' ),
-            'vzw_legal_form'       => eme_sanitize_request( $data['vzw_legal_form'] ?? 'Vereniging Zonder Winstoogmerk (VZW)' ),
-            'vzw_legal_short_form' => eme_sanitize_request( $data['vzw_legal_short_form'] ?? 'VZW' ),
-            'street'               => eme_sanitize_request( $data['street'] ?? '' ),
-            'house_number'         => eme_sanitize_request( $data['house_number'] ?? '' ),
-            'house_bus'            => eme_sanitize_request( $data['house_bus'] ?? '' ),
-            'postal_code'          => eme_sanitize_request( $data['postal_code'] ?? '' ),
-            'city'                 => eme_sanitize_request( $data['city'] ?? '' ),
-            'country'              => eme_sanitize_request( $data['country'] ?? 'België' ),
-            'website'              => eme_sanitize_request( $data['website'] ?? '' ),
-            'email'                => eme_sanitize_request( $data['email'] ?? '' ),
-            'court'                => eme_sanitize_request( $data['court'] ?? '' ),
-            'court_address'       => eme_sanitize_request( $data['court_address'] ?? '' ),
-            'currency'             => $currency,
-            'fiscal_year_start_mm' => max( 1, min( 12, (int) ( $data['fiscal_year_start_mm'] ?? 1 ) ) ),
-            'fiscal_year_start_dd' => max( 1, min( 31, (int) ( $data['fiscal_year_start_dd'] ?? 1 ) ) ),
-            'fiscal_year_end_mm'   => max( 1, min( 12, (int) ( $data['fiscal_year_end_mm'] ?? 12 ) ) ),
-            'fiscal_year_end_dd'   => max( 1, min( 31, (int) ( $data['fiscal_year_end_dd'] ?? 31 ) ) ),
-            'ubo_last_confirmed'   => ! empty( $data['ubo_last_confirmed'] ) ? eme_sanitize_request( $data['ubo_last_confirmed'] ) : null,
-            'rpb_last_confirmed'   => ! empty( $data['rpb_last_confirmed'] ) ? eme_sanitize_request( $data['rpb_last_confirmed'] ) : null,
-            'board_mandate_end'    => ! empty( $data['board_mandate_end'] ) ? eme_sanitize_request( $data['board_mandate_end'] ) : null,
-            'notification_email'   => eme_sanitize_email( $data['notification_email'] ?? '' ),
-            'vat_liable'           => (int) (bool) ( $data['vat_liable'] ?? 0 ),
-            'board_sync_enabled'   => (int) (bool) ( $data['board_sync_enabled'] ?? 0 ),
-            'board_sync_group_id'  => (int) ( $data['board_sync_group_id'] ?? 0 ),
-            'vol_day_limit'        => max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_day_limit'] ?? 0 ) ), 2 ) ),
-            'vol_year_limit'       => max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_year_limit'] ?? 0 ) ), 2 ) ),
-            'vol_limits_year'      => ! empty( $data['vol_limits_year'] ) ? (int) $data['vol_limits_year'] : null,
-            'vol_limits_url'       => esc_url_raw( wp_unslash( (string) ( $data['vol_limits_url'] ?? '' ) ) ),
-            'vol_task_categories'  => array_values( array_filter( array_map( 'intval', (array) ( $data['vol_task_categories'] ?? [] ) ) ) ),
-            'vol_group_id'         => (int) ( $data['vol_group_id'] ?? 0 ),
-            'vol_km_rate_car'      => max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_km_rate_car'] ?? 0 ) ), 4 ) ),
-            'vol_km_rate_bike'     => max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_km_rate_bike'] ?? 0 ) ), 4 ) ),
+            'vzw_name'             => array_key_exists( 'vzw_name', $data ) ? eme_sanitize_request( $data['vzw_name'] ?? '' ) : ( $current['vzw_name'] ?? '' ),
+            'vzw_shortname'        => array_key_exists( 'vzw_shortname', $data ) ? eme_sanitize_request( $data['vzw_shortname'] ?? '' ) : ( $current['vzw_shortname'] ?? '' ),
+            'vzw_number'           => array_key_exists( 'vzw_number', $data ) ? eme_sanitize_request( $data['vzw_number'] ?? '' ) : ( $current['vzw_number'] ?? '' ),
+            'vzw_legal_form'       => array_key_exists( 'vzw_legal_form', $data ) ? eme_sanitize_request( $data['vzw_legal_form'] ?? 'Vereniging Zonder Winstoogmerk (VZW)' ) : ( $current['vzw_legal_form'] ?? 'Vereniging Zonder Winstoogmerk (VZW)' ),
+            'vzw_legal_short_form' => array_key_exists( 'vzw_legal_short_form', $data ) ? eme_sanitize_request( $data['vzw_legal_short_form'] ?? 'VZW' ) : ( $current['vzw_legal_short_form'] ?? 'VZW' ),
+            'street'               => array_key_exists( 'street', $data ) ? eme_sanitize_request( $data['street'] ?? '' ) : ( $current['street'] ?? '' ),
+            'house_number'         => array_key_exists( 'house_number', $data ) ? eme_sanitize_request( $data['house_number'] ?? '' ) : ( $current['house_number'] ?? '' ),
+            'house_bus'            => array_key_exists( 'house_bus', $data ) ? eme_sanitize_request( $data['house_bus'] ?? '' ) : ( $current['house_bus'] ?? '' ),
+            'postal_code'          => array_key_exists( 'postal_code', $data ) ? eme_sanitize_request( $data['postal_code'] ?? '' ) : ( $current['postal_code'] ?? '' ),
+            'city'                 => array_key_exists( 'city', $data ) ? eme_sanitize_request( $data['city'] ?? '' ) : ( $current['city'] ?? '' ),
+            'country'              => array_key_exists( 'country', $data ) ? eme_sanitize_request( $data['country'] ?? 'België' ) : ( $current['country'] ?? 'België' ),
+            'website'              => array_key_exists( 'website', $data ) ? eme_sanitize_request( $data['website'] ?? '' ) : ( $current['website'] ?? '' ),
+            'email'                => array_key_exists( 'email', $data ) ? eme_sanitize_request( $data['email'] ?? '' ) : ( $current['email'] ?? '' ),
+            'court'                => array_key_exists( 'court', $data ) ? eme_sanitize_request( $data['court'] ?? '' ) : ( $current['court'] ?? '' ),
+            'court_address'       => array_key_exists( 'court_address', $data ) ? eme_sanitize_request( $data['court_address'] ?? '' ) : ( $current['court_address'] ?? '' ),
+            'currency'             => 'EUR',
+            'fiscal_year_start_mm' => array_key_exists( 'fiscal_year_start_mm', $data ) ? max( 1, min( 12, (int) ( $data['fiscal_year_start_mm'] ?? 1 ) ) ) : (int) ( $current['fiscal_year_start_mm'] ?? 1 ),
+            'fiscal_year_start_dd' => array_key_exists( 'fiscal_year_start_dd', $data ) ? max( 1, min( 31, (int) ( $data['fiscal_year_start_dd'] ?? 1 ) ) ) : (int) ( $current['fiscal_year_start_dd'] ?? 1 ),
+            'fiscal_year_end_mm'   => array_key_exists( 'fiscal_year_end_mm', $data ) ? max( 1, min( 12, (int) ( $data['fiscal_year_end_mm'] ?? 12 ) ) ) : (int) ( $current['fiscal_year_end_mm'] ?? 12 ),
+            'fiscal_year_end_dd'   => array_key_exists( 'fiscal_year_end_dd', $data ) ? max( 1, min( 31, (int) ( $data['fiscal_year_end_dd'] ?? 31 ) ) ) : (int) ( $current['fiscal_year_end_dd'] ?? 31 ),
+            'ubo_last_confirmed'   => array_key_exists( 'ubo_last_confirmed', $data ) ? ( ! empty( $data['ubo_last_confirmed'] ) ? eme_sanitize_request( $data['ubo_last_confirmed'] ) : null ) : ( $current['ubo_last_confirmed'] ?? null ),
+            'rpb_last_confirmed'   => array_key_exists( 'rpb_last_confirmed', $data ) ? ( ! empty( $data['rpb_last_confirmed'] ) ? eme_sanitize_request( $data['rpb_last_confirmed'] ) : null ) : ( $current['rpb_last_confirmed'] ?? null ),
+            'board_mandate_end'    => array_key_exists( 'board_mandate_end', $data ) ? ( ! empty( $data['board_mandate_end'] ) ? eme_sanitize_request( $data['board_mandate_end'] ) : null ) : ( $current['board_mandate_end'] ?? null ),
+            'notification_email'   => array_key_exists( 'notification_email', $data ) ? eme_sanitize_email( $data['notification_email'] ?? '' ) : ( $current['notification_email'] ?? '' ),
+            'vat_liable'           => array_key_exists( 'vat_liable', $data ) ? (int) (bool) ( $data['vat_liable'] ?? 0 ) : (int) (bool) ( $current['vat_liable'] ?? 0 ),
+            'board_sync_enabled'   => array_key_exists( 'board_sync_enabled', $data ) ? (int) (bool) ( $data['board_sync_enabled'] ?? 0 ) : (int) (bool) ( $current['board_sync_enabled'] ?? 0 ),
+            'board_sync_group_id'  => array_key_exists( 'board_sync_group_id', $data ) ? (int) ( $data['board_sync_group_id'] ?? 0 ) : (int) ( $current['board_sync_group_id'] ?? 0 ),
+            'vol_day_limit'        => array_key_exists( 'vol_day_limit', $data ) ? max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_day_limit'] ?? 0 ) ), 2 ) ) : ( $current['vol_day_limit'] ?? 0 ),
+            'vol_year_limit'       => array_key_exists( 'vol_year_limit', $data ) ? max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_year_limit'] ?? 0 ) ), 2 ) ) : ( $current['vol_year_limit'] ?? 0 ),
+            'vol_limits_year'      => array_key_exists( 'vol_limits_year', $data ) ? ( ! empty( $data['vol_limits_year'] ) ? (int) $data['vol_limits_year'] : null ) : ( $current['vol_limits_year'] ?? null ),
+            'vol_limits_url'       => array_key_exists( 'vol_limits_url', $data ) ? esc_url_raw( wp_unslash( (string) ( $data['vol_limits_url'] ?? '' ) ) ) : ( $current['vol_limits_url'] ?? '' ),
+            'vol_task_categories'  => ( array_key_exists( 'vol_task_categories', $data ) || array_key_exists( 'vol_task_categories_present', $data ) ) ? array_values( array_filter( array_map( 'intval', (array) ( $data['vol_task_categories'] ?? [] ) ) ) ) : ( $current['vol_task_categories'] ?? [] ),
+            'vol_group_id'         => array_key_exists( 'vol_group_id', $data ) ? (int) ( $data['vol_group_id'] ?? 0 ) : (int) ( $current['vol_group_id'] ?? 0 ),
+            'vol_km_rate_car'      => array_key_exists( 'vol_km_rate_car', $data ) ? max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_km_rate_car'] ?? 0 ) ), 4 ) ) : ( $current['vol_km_rate_car'] ?? 0 ),
+            'vol_km_rate_bike'     => array_key_exists( 'vol_km_rate_bike', $data ) ? max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_km_rate_bike'] ?? 0 ) ), 4 ) ) : ( $current['vol_km_rate_bike'] ?? 0 ),
         ];
 
         update_option( self::OPTION_NAME, $row );
@@ -271,21 +266,21 @@ class Config {
 
     public static function ajax_save(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'settings' ) ) wp_send_json_error();
         $r = self::save( $_POST );
         is_wp_error( $r ) ? wp_send_json_error( $r->get_error_message() ) : wp_send_json_success( [ 'id' => $r ] );
     }
 
     public static function ajax_save_board(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'board' ) ) wp_send_json_error();
         $r = self::save_board_member( $_POST );
         is_wp_error( $r ) ? wp_send_json_error( $r->get_error_message() ) : wp_send_json_success( [ 'id' => $r ] );
     }
 
     public static function ajax_delete_board(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'board' ) ) wp_send_json_error();
         global $wpdb;
         // Soft delete: is_active = 0, mandaat leegmaken
         $wpdb->update(
@@ -299,7 +294,7 @@ class Config {
 
     public static function ajax_purge_board(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'board' ) ) wp_send_json_error();
         global $wpdb;
         // Hard delete: enkel toegestaan als de bestuurder reeds inactief is
         $id = (int) eme_sanitize_request( $_POST['id'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput

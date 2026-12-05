@@ -109,14 +109,14 @@ class Publications {
 
     public static function ajax_save(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'publications' ) ) wp_send_json_error();
         $r    = self::save( $_POST );
         is_wp_error( $r ) ? wp_send_json_error( $r->get_error_message() ) : wp_send_json_success( [ 'id' => $r ] );
     }
 
     public static function ajax_delete(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'publications' ) ) wp_send_json_error();
         global $wpdb;
         $id = (int) eme_sanitize_request( $_POST['id'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         $wpdb->delete( $wpdb->prefix . 'emevzw_pub_board',        [ 'publication_id' => $id ], [ '%d' ] );
@@ -129,7 +129,7 @@ class Publications {
      */
     public static function ajax_howto_send(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'publications' ) ) wp_send_json_error();
 
         $pub_id = (int) eme_sanitize_request( $_POST['pub_id'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         ob_start();
@@ -143,7 +143,7 @@ class Publications {
      */
     public static function ajax_download_pdf(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'publications' ) ) wp_send_json_error();
 
         $pub_id = (int) eme_sanitize_request( $_GET['pub_id'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         $debug  = isset( $_GET['debug'] );
@@ -168,7 +168,7 @@ class Publications {
      */
     public static function ajax_download_bestuursverbod(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'publications' ) ) wp_send_json_error();
 
         $pub_id = (int) eme_sanitize_request( $_GET['pub_id'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         if ( $pub_id <= 0 ) {

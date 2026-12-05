@@ -101,7 +101,7 @@ class Volunteers {
 
     private static function guard(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) {
+        if ( ! Capabilities::can_manage( 'volunteers' ) ) {
             wp_send_json_error( __( 'Geen toegang.', 'eme-vzw-helper' ) );
         }
     }
@@ -486,7 +486,7 @@ class Volunteers {
 
     public static function ajax_download_attachment(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) {
+        if ( ! Capabilities::can_view( 'volunteers' ) ) {
             wp_die( 'Forbidden', '', [ 'response' => 403 ] );
         }
         $type = isset( $_GET['type'] ) ? sanitize_key( $_GET['type'] ) : '';
@@ -555,7 +555,7 @@ class Volunteers {
     }
 
     public static function export_csv(): void {
-        if ( ! current_user_can( 'manage_options' ) ) {
+        if ( ! Capabilities::can_manage( 'volunteers' ) ) {
             wp_die( esc_html__( 'Geen toegang.', 'eme-vzw-helper' ), 403 );
         }
         check_admin_referer( 'eme_vzw_export_vol' );

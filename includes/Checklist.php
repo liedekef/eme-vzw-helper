@@ -531,7 +531,7 @@ class Checklist {
 
     public static function ajax_save_check(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'checklist' ) ) wp_send_json_error();
 
         $result = self::save_check(
             (int) eme_sanitize_request( $_POST['fiscal_year'] ?? gmdate( 'Y' ) ), //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
@@ -551,7 +551,7 @@ class Checklist {
 
     public static function ajax_get_score(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
+        if ( ! Capabilities::can_manage( 'checklist' ) ) wp_send_json_error();
         $score = self::get_score( (int) ( $_POST['fiscal_year'] ?? gmdate( 'Y' ) ) );
         wp_send_json_success( $score );
     }
