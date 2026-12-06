@@ -3,7 +3,7 @@
  * Plugin Name:       EME VZW Helper
  * Plugin URI:        https://github.com/liedekef/eme-vzw-helper
  * Update URI:        https://github.com/liedekef/eme-vzw-helper
- * Description:       VZW compliance checklist, wettelijke publicaties (Formulier 1 & 2), statutenwijziging en UBO-beheer als uitbreiding op Events Made Easy.
+ * Description:       VZW compliance checklist, wettelijke publicaties (Formulier 1 & 2), statutenwijziging, bestuursbeheer en vrijwilligersregister als uitbreiding op Events Made Easy.
  * Version:           1.1.4
  * Author:            Franky Van Liedekerke
  * Author URI:        https://www.e-dynamics.be
