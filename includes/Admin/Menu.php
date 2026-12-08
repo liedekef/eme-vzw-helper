@@ -26,7 +26,6 @@ class Menu {
             [ 'emevzwhelper-checklist',    __( 'Compliance Checklist', 'eme-vzw-helper' ),  'checklist',    [ __CLASS__, 'page_checklist' ] ],
             [ 'emevzwhelper-publications', __( 'Publicaties', 'eme-vzw-helper' ),           'publications', [ __CLASS__, 'page_publications' ] ],
             [ 'emevzwhelper-board',        __( 'Bestuur', 'eme-vzw-helper' ),               'board',        [ __CLASS__, 'page_board' ] ],
-            [ 'emevzwhelper-volunteers',   __( 'Vrijwilligers', 'eme-vzw-helper' ),         'volunteers',   [ __CLASS__, 'page_volunteers' ] ],
             [ 'emevzwhelper-config',       __( 'Instellingen', 'eme-vzw-helper' ),          'settings',     [ __CLASS__, 'page_config' ] ],
         ];
         foreach ( $subpages as [ $slug, $title, $page_key, $callback ] ) {
@@ -49,6 +48,5 @@ class Menu {
     public static function page_checklist():   void { self::load_template( 'checklist', 'checklist' ); }
     public static function page_publications():void { self::load_template( 'publications', 'publications' ); }
     public static function page_board():       void { self::load_template( 'board', 'board' ); }
-    public static function page_volunteers():  void { self::load_template( 'volunteers', 'volunteers' ); }
     public static function page_config():      void { self::load_template( 'config', 'settings' ); }
 }

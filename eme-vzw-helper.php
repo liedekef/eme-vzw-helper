@@ -43,7 +43,6 @@ function eme_vzw_helper_init(): void {
     EMEVzw\EmeSync::init();
     EMEVzw\Checklist::init();
     EMEVzw\Publications::init();
-    EMEVzw\Volunteers::init();
     EMEVzw\Notifications::init();
     EMEVzw\Assets::init();
 }

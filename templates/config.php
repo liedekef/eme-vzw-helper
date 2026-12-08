@@ -379,32 +379,6 @@ $base_url   = admin_url( 'admin.php?page=emevzwhelper-config' );
     </div>
 </div>
 
-<fieldset style="border: 1px solid; padding: 0px 10px; margin-top:10px;">
-<h3><?php esc_html_e( 'Koppeling met Events Made Easy', 'eme-vzw-helper' ); ?></h3>
-<div class="vzw-row">
-    <div class="vzw-field">
-        <label><?php esc_html_e( 'EME-groep van de vrijwilligers (optioneel)', 'eme-vzw-helper' ); ?></label>
-        <select name="vol_group_id">
-            <option value="0"><?php esc_html_e( '— Geen —', 'eme-vzw-helper' ); ?></option>
-            <?php foreach ( $eme_groups as $g ): ?>
-            <option value="<?php echo (int) $g['group_id']; ?>" <?php echo selected( (int) ( $config->vol_group_id ?? 0 ), (int) $g['group_id'], false ); ?>><?php echo esc_html( $g['name'] ); ?></option>
-            <?php endforeach; ?>
-        </select>
-        <span class="description"><?php esc_html_e( 'Enkel om te waarschuwen als iemand een vergoeding krijgt maar niet in deze groep zit. Er wordt niets naar EME geschreven.', 'eme-vzw-helper' ); ?></span>
-    </div>
-    <div class="vzw-field" style="flex:2">
-        <label><?php esc_html_e( 'Taakinschrijvingen van vrijwilligers importeren uit deze event-categorieën', 'eme-vzw-helper' ); ?></label>
-        <input type="hidden" name="vol_task_categories_present" value="1">
-        <?php $vol_cats = array_map( 'intval', (array) ( $config->vol_task_categories ?? [] ) ); ?>
-        <?php foreach ( eme_get_categories() as $cat ): ?>
-        <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px">
-            <input type="checkbox" name="vol_task_categories[]" value="<?php echo (int) $cat['category_id']; ?>" <?php echo checked( in_array( (int) $cat['category_id'], $vol_cats, true ), true, false ); ?>>
-            <?php echo esc_html( $cat['category_name'] ); ?>
-        </label>
-        <?php endforeach; ?>
-        <span class="description"><?php esc_html_e( 'Alleen taken van events in de aangevinkte categorieën kunnen als voorstel geïmporteerd worden. Niets aangevinkt = geen import.', 'eme-vzw-helper' ); ?></span>
-    </div>
-</div>
 </fieldset>
 
 <?php elseif ( $active_tab === 'advanced' ) : ?>

@@ -10,7 +10,6 @@ class Capabilities {
         'checklist'    => 'Compliance checklist',
         'publications' => 'Publicaties',
         'board'        => 'Bestuur',
-        'volunteers'   => 'Vrijwilligers',
         'settings'     => 'Instellingen',
     ];
 
@@ -28,19 +27,6 @@ class Capabilities {
                 'checklist'    => 'view',
                 'publications' => 'view',
                 'board'        => 'view',
-                'volunteers'   => 'view',
-                'settings'     => 'none',
-            ],
-        ],
-        'volunteer_admin' => [
-            'label'       => '🤝 Vrijwilligersbeheer',
-            'description' => 'Kan vrijwilligersvergoedingen beheren. Overige pagina\'s enkel lezen, geen instellingen.',
-            'caps'        => [
-                'dashboard'    => 'view',
-                'checklist'    => 'view',
-                'publications' => 'view',
-                'board'        => 'view',
-                'volunteers'   => 'manage',
                 'settings'     => 'none',
             ],
         ],
@@ -52,7 +38,6 @@ class Capabilities {
                 'checklist'    => 'manage',
                 'publications' => 'manage',
                 'board'        => 'manage',
-                'volunteers'   => 'manage',
                 'settings'     => 'manage',
             ],
         ],
