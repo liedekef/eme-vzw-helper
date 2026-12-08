@@ -96,6 +96,8 @@ class Config {
             'vol_limits_url'      => 'https://www.securex.be/nl/lex4you/werkgever/actuele-bedragen/sociaalrechtelijke-bedragen/vergoedingen-voor-vrijwilligerswerk',
             'vol_km_rate_car'     => 0,
             'vol_km_rate_bike'    => 0,
+            'vol_group_id'        => 0,
+            'vol_task_categories' => [],
         ];
         return (object) wp_parse_args( get_option( self::OPTION_NAME, [] ), array_merge( $defaults, EmeSync::defaults(), $volunteer_defaults ) );
     }
@@ -203,6 +205,8 @@ class Config {
             'vol_limits_url'       => array_key_exists( 'vol_limits_url', $data ) ? esc_url_raw( wp_unslash( (string) ( $data['vol_limits_url'] ?? '' ) ) ) : ( $current['vol_limits_url'] ?? '' ),
             'vol_km_rate_car'      => array_key_exists( 'vol_km_rate_car', $data ) ? max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_km_rate_car'] ?? 0 ) ), 4 ) ) : ( $current['vol_km_rate_car'] ?? 0 ),
             'vol_km_rate_bike'     => array_key_exists( 'vol_km_rate_bike', $data ) ? max( 0, round( (float) str_replace( ',', '.', (string) ( $data['vol_km_rate_bike'] ?? 0 ) ), 4 ) ) : ( $current['vol_km_rate_bike'] ?? 0 ),
+            'vol_group_id'         => array_key_exists( 'vol_group_id', $data ) ? (int) ( $data['vol_group_id'] ?? 0 ) : (int) ( $current['vol_group_id'] ?? 0 ),
+            'vol_task_categories'  => array_key_exists( 'vol_task_categories', $data ) ? array_values( array_filter( array_map( 'intval', (array) ( $data['vol_task_categories'] ?? [] ) ) ) ) : ( $current['vol_task_categories'] ?? [] ),
         ];
 
         update_option( self::OPTION_NAME, $row );

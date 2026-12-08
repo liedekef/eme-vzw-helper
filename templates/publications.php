@@ -32,16 +32,16 @@ $status_labels = [
 
             <div class="vzw-row">
                 <div class="vzw-field">
-                    <label><?php esc_html_e( 'Datum Algemene Vergadering', 'eme-vzw-helper' ); ?> *</label>
-                    <input type="date" name="av_date" required value="<?php echo esc_attr( $pub->av_date ?? '' ); ?>">
+                    <label for="av_date"><?php esc_html_e( 'Datum Algemene Vergadering', 'eme-vzw-helper' ); ?> *</label>
+                    <input type="date" id="av_date" name="av_date" required value="<?php echo esc_attr( $pub->av_date ?? '' ); ?>">
                 </div>
                 <div class="vzw-field">
-                    <label><?php esc_html_e( 'Locatie AV', 'eme-vzw-helper' ); ?></label>
-                    <input type="text" name="av_location" value="<?php echo esc_attr( $pub->av_location ?? '' ); ?>" placeholder="bv. Zetel vereniging, Gemeentehuis, ...">
+                    <label for="av_location"><?php esc_html_e( 'Locatie AV', 'eme-vzw-helper' ); ?></label>
+                    <input type="text" id="av_location" name="av_location" value="<?php echo esc_attr( $pub->av_location ?? '' ); ?>" placeholder="bv. Zetel vereniging, Gemeentehuis, ...">
                 </div>
                 <div class="vzw-field">
-                    <label><?php esc_html_e( 'Status', 'eme-vzw-helper' ); ?></label>
-                    <select name="pub_status">
+                    <label for="pub_status"><?php esc_html_e( 'Status', 'eme-vzw-helper' ); ?></label>
+                    <select id="pub_status" name="pub_status">
                         <?php foreach ( $status_labels as $v => $l ): ?>
                         <option value="<?php echo esc_attr( $v ); ?>" <?php echo selected( $pub->status ?? 'draft', $v, false ); ?>><?php echo esc_html( $l ); ?></option>
                         <?php endforeach; ?>
@@ -51,33 +51,33 @@ $status_labels = [
 
             <div class="vzw-row">
                 <div class="vzw-field">
-                    <label><?php esc_html_e( 'Neergelegd op', 'eme-vzw-helper' ); ?></label>
-                    <input type="date" name="submitted_date" value="<?php echo esc_attr( $pub->submitted_date ?? '' ); ?>">
+                    <label for="submitted_date"><?php esc_html_e( 'Neergelegd op', 'eme-vzw-helper' ); ?></label>
+                    <input type="date" id="submitted_date" name="submitted_date" value="<?php echo esc_attr( $pub->submitted_date ?? '' ); ?>">
                 </div>
                 <div class="vzw-field">
-                    <label><?php esc_html_e( 'Gepubliceerd in Belgisch Staatsblad op', 'eme-vzw-helper' ); ?></label>
-                    <input type="date" name="published_date" value="<?php echo esc_attr( $pub->published_date ?? '' ); ?>">
+                    <label for="published_date"><?php esc_html_e( 'Gepubliceerd in Belgisch Staatsblad op', 'eme-vzw-helper' ); ?></label>
+                    <input type="date" id="published_date" name="published_date" value="<?php echo esc_attr( $pub->published_date ?? '' ); ?>">
                 </div>
             </div>
 
             <div class="vzw-row">
                 <div class="vzw-field">
-                    <label><?php esc_html_e( 'Belgisch Staatsblad betaaldatum', 'eme-vzw-helper' ); ?></label>
-                    <input type="date" name="bs_payment_date" value="<?php echo esc_attr( $pub->bs_payment_date ?? '' ); ?>">
+                    <label for="bs_payment_date"><?php esc_html_e( 'Belgisch Staatsblad betaaldatum', 'eme-vzw-helper' ); ?></label>
+                    <input type="date" id="bs_payment_date" name="bs_payment_date" value="<?php echo esc_attr( $pub->bs_payment_date ?? '' ); ?>">
                 </div>
                 <div class="vzw-field">
-                    <label><?php esc_html_e( 'Belgisch Staatsblad bedrag betaald (€)', 'eme-vzw-helper' ); ?></label>
-                    <input type="number" name="bs_payment_amount" step="0.01" min="0" value="<?php echo esc_attr( $pub->bs_payment_amount ?? '' ); ?>">
+                    <label for="bs_payment_amount"><?php esc_html_e( 'Belgisch Staatsblad bedrag betaald (€)', 'eme-vzw-helper' ); ?></label>
+                    <input type="number" id="bs_payment_amount" name="bs_payment_amount" step="0.01" min="0" value="<?php echo esc_attr( $pub->bs_payment_amount ?? '' ); ?>">
                 </div>
                 <div class="vzw-field">
-                    <label><?php esc_html_e( 'Belgisch Staatsblad betalingsreferentie', 'eme-vzw-helper' ); ?></label>
-                    <input type="text" name="bs_payment_ref" value="<?php echo esc_attr( $pub->bs_payment_ref ?? '' ); ?>">
+                    <label for="bs_payment_ref"><?php esc_html_e( 'Belgisch Staatsblad betalingsreferentie', 'eme-vzw-helper' ); ?></label>
+                    <input type="text" id="bs_payment_ref" name="bs_payment_ref" value="<?php echo esc_attr( $pub->bs_payment_ref ?? '' ); ?>">
                 </div>
             </div>
 
             <div class="vzw-field" style="margin-bottom:12px">
-                <label><?php esc_html_e( 'Notities', 'eme-vzw-helper' ); ?></label>
-                <textarea name="notes"><?php echo esc_textarea( $pub->notes ?? '' ); ?></textarea>
+                <label for="notes"><?php esc_html_e( 'Notities', 'eme-vzw-helper' ); ?></label>
+                <textarea id="notes" name="notes"><?php echo esc_textarea( $pub->notes ?? '' ); ?></textarea>
             </div>
 
             <!-- BESTUURSWIJZIGINGEN -->
@@ -98,9 +98,8 @@ $status_labels = [
             <div id="vzw-board-changes-list">
                 <?php foreach ( $board_changes as $bc ): ?>
                 <div class="vzw-board-change-row vzw-row" style="background:#f9f9f9;padding:8px;border-radius:4px;margin-bottom:6px">
-                    <div class="vzw-field">
-                        <label><?php esc_html_e( 'Bestuurder', 'eme-vzw-helper' ); ?></label>
-                        <select class="bc-board-id">
+                <div class="vzw-field">
+                    <label><?php esc_html_e( 'Bestuurder', 'eme-vzw-helper' ); ?><select class="bc-board-id">
                             <optgroup label="<?php esc_attr_e( 'Actief', 'eme-vzw-helper' ); ?>">
                             <?php foreach ( $board_members_active as $m ): ?>
                             <option value="<?php echo (int) $m->id; ?>" <?php echo selected( $m->id, $bc->board_id ?? 0, false ); ?>>
@@ -117,19 +116,17 @@ $status_labels = [
                             <?php endforeach; ?>
                             </optgroup>
                             <?php endif; ?>
-                        </select>
-                    </div>
-                    <div class="vzw-field" style="max-width:100px">
-                        <label><?php esc_html_e( 'Type', 'eme-vzw-helper' ); ?></label>
-                        <select class="bc-change-type">
+                        </select></label>
+                </div>
+                <div class="vzw-field" style="max-width:100px">
+                    <label><?php esc_html_e( 'Type', 'eme-vzw-helper' ); ?><select class="bc-change-type">
                             <option value="B" <?php echo selected( $bc->change_type ?? 'B', 'B', false ); ?>>Benoeming</option>
                             <option value="E" <?php echo selected( $bc->change_type ?? '', 'E', false ); ?>>Ontslag</option>
-                        </select>
-                    </div>
-                    <div class="vzw-field" style="max-width:160px">
-                        <label><?php esc_html_e( 'Datum ingang', 'eme-vzw-helper' ); ?></label>
-                        <input type="date" class="bc-effective-date" value="<?php echo esc_attr( $bc->effective_date ?? '' ); ?>">
-                    </div>
+                        </select></label>
+                </div>
+                <div class="vzw-field" style="max-width:160px">
+                    <label><?php esc_html_e( 'Datum ingang', 'eme-vzw-helper' ); ?><input type="date" class="bc-effective-date" value="<?php echo esc_attr( $bc->effective_date ?? '' ); ?>"></label>
+                </div>
                     <div style="padding-top:22px"><button type="button" class="button button-small vzw-remove-row">✕</button></div>
                 </div>
                 <?php endforeach; ?>
@@ -137,8 +134,7 @@ $status_labels = [
 
             <div id="vzw-board-change-template" class="vzw-board-change-row vzw-row" style="background:#f9f9f9;padding:8px;border-radius:4px;margin-bottom:6px;display:none">
                 <div class="vzw-field">
-                    <label><?php esc_html_e( 'Bestuurder', 'eme-vzw-helper' ); ?></label>
-                    <select class="bc-board-id">
+                    <label><?php esc_html_e( 'Bestuurder', 'eme-vzw-helper' ); ?><select class="bc-board-id">
                         <option value="" disabled selected hidden><?php esc_html_e( 'Kies een bestuurder…', 'eme-vzw-helper' ); ?></option>
                         <optgroup label="<?php esc_attr_e( 'Actief', 'eme-vzw-helper' ); ?>">
                         <?php foreach ( $board_members_active as $m ): ?>
@@ -152,17 +148,15 @@ $status_labels = [
                         <?php endforeach; ?>
                         </optgroup>
                         <?php endif; ?>
-                    </select>
+                    </select></label>
                 </div>
                 <div class="vzw-field" style="max-width:100px">
-                    <label><?php esc_html_e( 'Type', 'eme-vzw-helper' ); ?></label>
-                    <select class="bc-change-type">
+                    <label><?php esc_html_e( 'Type', 'eme-vzw-helper' ); ?><select class="bc-change-type">
                         <option value="B">Benoeming</option><option value="E">Ontslag</option>
-                    </select>
+                    </select></label>
                 </div>
                 <div class="vzw-field" style="max-width:160px">
-                    <label><?php esc_html_e( 'Datum ingang', 'eme-vzw-helper' ); ?></label>
-                    <input type="date" class="bc-effective-date">
+                    <label><?php esc_html_e( 'Datum ingang', 'eme-vzw-helper' ); ?><input type="date" class="bc-effective-date"></label>
                 </div>
                 <div style="padding-top:22px"><button type="button" class="button button-small vzw-remove-row">✕</button></div>
             </div>

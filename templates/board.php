@@ -135,7 +135,7 @@ $linked_person = ( $edit_m && ! empty( $edit_m->person_id ) && function_exists( 
 <?php endif; ?>
 <div class="vzw-row">
     <div class="vzw-field">
-        <label><?php esc_html_e( 'Rechtspersoon?', 'eme-vzw-helper' ); ?></label>
+        <label for="is_legal_entity"><?php esc_html_e( 'Rechtspersoon?', 'eme-vzw-helper' ); ?></label>
         <label style="display:flex;align-items:center;gap:6px;margin-top:6px">
             <input type="checkbox" id="is_legal_entity" name="is_legal_entity" value="1"
                    <?php echo checked( $edit_m->is_legal_entity ?? 0, 1 ); ?>>
@@ -146,42 +146,42 @@ $linked_person = ( $edit_m && ! empty( $edit_m->person_id ) && function_exists( 
 
 <div id="legal-entity-fields" style="<?php echo ( $edit_m->is_legal_entity ?? 0 ) ? '' : 'display:none'; ?>">
 <div class="vzw-row">
-    <div class="vzw-field"><label><?php esc_html_e( 'Naam rechtspersoon', 'eme-vzw-helper' ); ?></label><input type="text" name="legal_name" value="<?php echo esc_attr( $edit_m->legal_name ?? '' ); ?>"></div>
-    <div class="vzw-field"><label><?php esc_html_e( 'Ondernemingsnummer', 'eme-vzw-helper' ); ?></label><input type="text" name="legal_number" value="<?php echo esc_attr( $edit_m->legal_number ?? '' ); ?>"></div>
-    <div class="vzw-field"><label><?php esc_html_e( 'Vaste vertegenwoordiger', 'eme-vzw-helper' ); ?></label><input type="text" name="legal_representative" value="<?php echo esc_attr( $edit_m->legal_representative ?? '' ); ?>"></div>
+    <div class="vzw-field"><label for="legal_name"><?php esc_html_e( 'Naam rechtspersoon', 'eme-vzw-helper' ); ?></label><input type="text" id="legal_name" name="legal_name" value="<?php echo esc_attr( $edit_m->legal_name ?? '' ); ?>"></div>
+    <div class="vzw-field"><label for="legal_number"><?php esc_html_e( 'Ondernemingsnummer', 'eme-vzw-helper' ); ?></label><input type="text" id="legal_number" name="legal_number" value="<?php echo esc_attr( $edit_m->legal_number ?? '' ); ?>"></div>
+    <div class="vzw-field"><label for="legal_representative"><?php esc_html_e( 'Vaste vertegenwoordiger', 'eme-vzw-helper' ); ?></label><input type="text" id="legal_representative" name="legal_representative" value="<?php echo esc_attr( $edit_m->legal_representative ?? '' ); ?>"></div>
 </div>
 </div>
 
 <div id="natural-person-fields" style="<?php echo ( $edit_m->is_legal_entity ?? 0 ) ? 'display:none' : ''; ?>">
 <div class="vzw-row">
-    <div class="vzw-field"><label><?php esc_html_e( 'Voornaam', 'eme-vzw-helper' ); ?> *</label><input type="text" name="first_name" required value="<?php echo esc_attr( $edit_m->first_name ?? '' ); ?>"></div>
-    <div class="vzw-field"><label><?php esc_html_e( 'Achternaam', 'eme-vzw-helper' ); ?> *</label><input type="text" name="last_name" required value="<?php echo esc_attr( $edit_m->last_name ?? '' ); ?>"></div>
-    <div class="vzw-field"><label><?php esc_html_e( 'Rijksregisternummer', 'eme-vzw-helper' ); ?></label><input type="text" name="national_id" maxlength="15" value="<?php echo esc_attr( $edit_m->national_id ?? '' ); ?>"></div>
+    <div class="vzw-field"><label for="first_name"><?php esc_html_e( 'Voornaam', 'eme-vzw-helper' ); ?> *</label><input type="text" id="first_name" name="first_name" required value="<?php echo esc_attr( $edit_m->first_name ?? '' ); ?>"></div>
+    <div class="vzw-field"><label for="last_name"><?php esc_html_e( 'Achternaam', 'eme-vzw-helper' ); ?> *</label><input type="text" id="last_name" name="last_name" required value="<?php echo esc_attr( $edit_m->last_name ?? '' ); ?>"></div>
+    <div class="vzw-field"><label for="national_id"><?php esc_html_e( 'Rijksregisternummer', 'eme-vzw-helper' ); ?></label><input type="text" id="national_id" name="national_id" maxlength="15" value="<?php echo esc_attr( $edit_m->national_id ?? '' ); ?>"></div>
 </div>
 <div class="vzw-row">
     <div class="vzw-field">
-        <label><?php esc_html_e( 'Geboorteplaats', 'eme-vzw-helper' ); ?></label>
-        <input type="text" name="birth_place" value="<?php echo esc_attr( $edit_m->birth_place ?? '' ); ?>">
+        <label for="birth_place"><?php esc_html_e( 'Geboorteplaats', 'eme-vzw-helper' ); ?></label>
+        <input type="text" id="birth_place" name="birth_place" value="<?php echo esc_attr( $edit_m->birth_place ?? '' ); ?>">
     </div>
     <div class="vzw-field">
-        <label><?php esc_html_e( 'Geboortedatum', 'eme-vzw-helper' ); ?></label>
-        <input type="date" name="birth_date" value="<?php echo esc_attr( $edit_m->birth_date ?? '' ); ?>">
+        <label for="birth_date"><?php esc_html_e( 'Geboortedatum', 'eme-vzw-helper' ); ?></label>
+        <input type="date" id="birth_date" name="birth_date" value="<?php echo esc_attr( $edit_m->birth_date ?? '' ); ?>">
     </div>
 </div>
 </div>
 
 <div class="vzw-row">
-    <div class="vzw-field" style="flex:2"><label><?php esc_html_e( 'Straat', 'eme-vzw-helper' ); ?></label><input type="text" name="street" value="<?php echo esc_attr( $edit_m->street ?? '' ); ?>"></div>
-    <div class="vzw-field" style="max-width:80px"><label><?php esc_html_e( 'Nr.', 'eme-vzw-helper' ); ?></label><input type="text" name="house_number" value="<?php echo esc_attr( $edit_m->house_number ?? '' ); ?>"></div>
-    <div class="vzw-field" style="max-width:80px"><label><?php esc_html_e( 'Bus', 'eme-vzw-helper' ); ?></label><input type="text" name="house_bus" value="<?php echo esc_attr( $edit_m->house_bus ?? '' ); ?>"></div>
-    <div class="vzw-field" style="max-width:90px"><label><?php esc_html_e( 'Postcode', 'eme-vzw-helper' ); ?></label><input type="text" name="postal_code" value="<?php echo esc_attr( $edit_m->postal_code ?? '' ); ?>"></div>
-    <div class="vzw-field"><label><?php esc_html_e( 'Gemeente', 'eme-vzw-helper' ); ?></label><input type="text" name="city" value="<?php echo esc_attr( $edit_m->city ?? '' ); ?>"></div>
+    <div class="vzw-field" style="flex:2"><label for="street"><?php esc_html_e( 'Straat', 'eme-vzw-helper' ); ?></label><input type="text" id="street" name="street" value="<?php echo esc_attr( $edit_m->street ?? '' ); ?>"></div>
+    <div class="vzw-field" style="max-width:80px"><label for="house_number"><?php esc_html_e( 'Nr.', 'eme-vzw-helper' ); ?></label><input type="text" id="house_number" name="house_number" value="<?php echo esc_attr( $edit_m->house_number ?? '' ); ?>"></div>
+    <div class="vzw-field" style="max-width:80px"><label for="house_bus"><?php esc_html_e( 'Bus', 'eme-vzw-helper' ); ?></label><input type="text" id="house_bus" name="house_bus" value="<?php echo esc_attr( $edit_m->house_bus ?? '' ); ?>"></div>
+    <div class="vzw-field" style="max-width:90px"><label for="postal_code"><?php esc_html_e( 'Postcode', 'eme-vzw-helper' ); ?></label><input type="text" id="postal_code" name="postal_code" value="<?php echo esc_attr( $edit_m->postal_code ?? '' ); ?>"></div>
+    <div class="vzw-field"><label for="city"><?php esc_html_e( 'Gemeente', 'eme-vzw-helper' ); ?></label><input type="text" id="city" name="city" value="<?php echo esc_attr( $edit_m->city ?? '' ); ?>"></div>
 </div>
 
 <div class="vzw-row">
     <div class="vzw-field">
-        <label><?php esc_html_e( 'Wettelijke hoedanigheid', 'eme-vzw-helper' ); ?> *</label>
-        <select name="legal_capacity" required>
+        <label for="legal_capacity"><?php esc_html_e( 'Wettelijke hoedanigheid', 'eme-vzw-helper' ); ?> *</label>
+        <select id="legal_capacity" name="legal_capacity" required>
             <?php foreach ( $legal_capacities as $v => $l ): ?>
             <option value="<?php echo esc_attr( $v ); ?>" <?php echo selected( $edit_m->legal_capacity ?? 'bestuurder', $v, false ); ?>><?php echo esc_html( $l ); ?></option>
             <?php endforeach; ?>
@@ -189,22 +189,22 @@ $linked_person = ( $edit_m && ! empty( $edit_m->person_id ) && function_exists( 
         <span class="description"><?php esc_html_e( 'Officiële benaming voor wettelijke documenten (Formulier I/II, verklaring bestuursverbod).', 'eme-vzw-helper' ); ?></span>
     </div>
     <div class="vzw-field">
-        <label><?php esc_html_e( 'Interne functie', 'eme-vzw-helper' ); ?></label>
-        <select name="function_title">
+        <label for="function_title"><?php esc_html_e( 'Interne functie', 'eme-vzw-helper' ); ?></label>
+        <select id="function_title" name="function_title">
             <?php foreach ( $function_titles as $v => $l ): ?>
             <option value="<?php echo esc_attr( $v ); ?>" <?php echo selected( $edit_m->function_title ?? '', $v, false ); ?>><?php echo esc_html( $l ); ?></option>
             <?php endforeach; ?>
         </select>
         <span class="description"><?php esc_html_e( 'Optioneel — bepaalt wie als voorzitter/secretaris wordt gebruikt bij vertegenwoordiging.', 'eme-vzw-helper' ); ?></span>
     </div>
-    <div class="vzw-field"><label><?php esc_html_e( 'E-mail', 'eme-vzw-helper' ); ?></label><input type="email" name="email" value="<?php echo esc_attr( $edit_m->email ?? '' ); ?>"></div>
-    <div class="vzw-field"><label><?php esc_html_e( 'Telefoon', 'eme-vzw-helper' ); ?></label><input type="text" name="phone" value="<?php echo esc_attr( $edit_m->phone ?? '' ); ?>"></div>
+    <div class="vzw-field"><label for="email"><?php esc_html_e( 'E-mail', 'eme-vzw-helper' ); ?></label><input type="email" id="email" name="email" value="<?php echo esc_attr( $edit_m->email ?? '' ); ?>"></div>
+    <div class="vzw-field"><label for="phone"><?php esc_html_e( 'Telefoon', 'eme-vzw-helper' ); ?></label><input type="text" id="phone" name="phone" value="<?php echo esc_attr( $edit_m->phone ?? '' ); ?>"></div>
 </div>
 
 <div class="vzw-row">
-    <div class="vzw-field"><label><?php esc_html_e( 'Benoemd op', 'eme-vzw-helper' ); ?></label><input type="date" name="appointed_date" value="<?php echo esc_attr( $edit_m->appointed_date ?? '' ); ?>"></div>
-    <div class="vzw-field"><label><?php esc_html_e( 'Datum AV benoeming', 'eme-vzw-helper' ); ?></label><input type="date" name="appointment_av_date" value="<?php echo esc_attr( $edit_m->appointment_av_date ?? '' ); ?>"></div>
-    <div class="vzw-field"><label><?php esc_html_e( 'Einde mandaat', 'eme-vzw-helper' ); ?></label><input type="date" name="end_date" value="<?php echo esc_attr( $edit_m->end_date ?? '' ); ?>"><span class="description"><?php esc_html_e( 'Leeg laten = einddatum uit de instellingen.', 'eme-vzw-helper' ); ?></span></div>
+    <div class="vzw-field"><label for="appointed_date"><?php esc_html_e( 'Benoemd op', 'eme-vzw-helper' ); ?></label><input type="date" id="appointed_date" name="appointed_date" value="<?php echo esc_attr( $edit_m->appointed_date ?? '' ); ?>"></div>
+    <div class="vzw-field"><label for="appointment_av_date"><?php esc_html_e( 'Datum AV benoeming', 'eme-vzw-helper' ); ?></label><input type="date" id="appointment_av_date" name="appointment_av_date" value="<?php echo esc_attr( $edit_m->appointment_av_date ?? '' ); ?>"></div>
+    <div class="vzw-field"><label for="end_date"><?php esc_html_e( 'Einde mandaat', 'eme-vzw-helper' ); ?></label><input type="date" id="end_date" name="end_date" value="<?php echo esc_attr( $edit_m->end_date ?? '' ); ?>"><span class="description"><?php esc_html_e( 'Leeg laten = einddatum uit de instellingen.', 'eme-vzw-helper' ); ?></span></div>
 </div>
 
 <div class="vzw-row">
