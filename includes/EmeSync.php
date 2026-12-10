@@ -106,6 +106,15 @@ class EmeSync {
         return strlen( $digits ) > 9 ? substr( $digits, -9 ) : $digits;
     }
 
+    private static function count_unlinked_boardmembers(): int {
+        global $wpdb;
+        $table   = "{$wpdb->prefix}emevzw_board";
+        return $wpdb->get_var(
+            "SELECT COUNT(*) FROM `$table`
+             WHERE person_id IS NULL AND is_legal_entity = 0 AND is_active = 1"
+        );
+    }
+
     /**
      * Candidate EME person for board rows without a link, via EME's own
      * name/e-mail matching. Nothing is written until explicitly confirmed.
@@ -117,7 +126,7 @@ class EmeSync {
         $table   = "{$wpdb->prefix}emevzw_board";
         $members = $wpdb->get_results(
             "SELECT id, first_name, last_name, email FROM `$table`
-             WHERE person_id IS NULL AND is_legal_entity = 0
+             WHERE person_id IS NULL AND is_legal_entity = 0 AND is_active = 1
              ORDER BY last_name, first_name"
         );
 
@@ -195,7 +204,12 @@ class EmeSync {
     public static function ajax_suggest_links(): void {
         check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
         if ( ! Capabilities::can_manage( 'board' ) ) wp_send_json_error();
-        wp_send_json_success( [ 'items' => self::suggest_links() ] );
+        $count_unlinked = self::count_unlinked_boardmembers();
+        $suggested = [];
+        if ($count_unlinked) {
+            $suggested = self::suggest_links();
+        }
+        wp_send_json_success( [ 'items' => $suggested, 'count_unlinked' => $count_unlinked ] );
     }
 
     public static function ajax_confirm_links(): void {

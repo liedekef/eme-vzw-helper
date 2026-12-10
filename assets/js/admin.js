@@ -545,6 +545,11 @@
             btn.disabled = false;
             container.textContent = '';
             const items = data?.items || [];
+            const count_unlinked = data?.count_unlinked || 0;
+            if (!count_unlinked) {
+                container.textContent = i18n.all_members_linked;
+                return;
+            }
             if (!items.length) {
                 container.textContent = i18n.link_none;
                 return;

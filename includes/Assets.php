@@ -49,6 +49,7 @@ class Assets {
                 'pleasewait'     => __( 'Wachten aub', 'eme-vzw-helper' ),
                 'emeadminnonce'  => wp_create_nonce( 'eme_admin' ),
                 'link_search'    => __( 'Zoeken naar EME-koppelingen…', 'eme-vzw-helper' ),
+                'all_members_linked' => __( 'Alle bestuurders reeds gekoppeld.', 'eme-vzw-helper' ),
                 'link_none'      => __( 'Geen kandidaatkoppelingen gevonden.', 'eme-vzw-helper' ),
                 'link_board'     => __( 'Bestuurder', 'eme-vzw-helper' ),
                 'link_candidate' => __( 'EME-persoon', 'eme-vzw-helper' ),
