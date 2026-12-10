@@ -214,12 +214,12 @@ $status_labels = [
                 <td>
                     <a href="<?php echo esc_url( admin_url( 'admin.php?page=emevzwhelper-publications&edit=' . $p->id ) ); ?>" class="button button-small">Bewerk</a>
 		    <?php if ($board_changes || $statute_changes): ?>
-                    <button type="button" class="button vzw-gen-doc" data-pub-id="<?php echo (int) $p->id; ?>">📄 Maak Formulieren I & II aan</button>
+                    <button type="button" class="button button-small vzw-gen-doc" data-pub-id="<?php echo (int) $p->id; ?>">📄 Maak Formulieren I & II aan</button>
                	    <?php endif; ?>
 		    <?php if ($board_changes): ?>
-                    <button type="button" class="button vzw-gen-bestuursverbod" data-pub-id="<?php echo $p ? (int) $p->id : ''; ?>">📋 Verklaring op eer bestuursverbod</button>
+                    <button type="button" class="button button-small vzw-gen-bestuursverbod" data-pub-id="<?php echo $p ? (int) $p->id : ''; ?>">📋 Verklaring op eer bestuursverbod</button>
                	    <?php endif; ?>
-                    <button type="button" class="button vzw-howto-send" data-pub-id="<?php echo (int) $p->id; ?>" title="<?php esc_attr_e( 'Hoe deze publicatie neerleggen bij de griffie?', 'eme-vzw-helper' ); ?>">ℹ️ Hoe deze publicatie neerleggen?</button>
+                    <button type="button" class="button button-small vzw-howto-send" data-pub-id="<?php echo (int) $p->id; ?>" title="<?php esc_attr_e( 'Hoe deze publicatie neerleggen bij de griffie?', 'eme-vzw-helper' ); ?>">ℹ️ Hoe deze publicatie neerleggen?</button>
                     <button type="button" class="button button-small vzw-delete-pub" data-id="<?php echo (int) $p->id; ?>">✕</button>
                 </td>
             </tr>
