@@ -644,6 +644,8 @@
         'vzw-delete-board':     handleDeleteBoard,
         'vzw-reactivate-board': handleReactivateBoard,
         'vzw-purge-board':      handlePurgeBoard,
+        'vzw-find-links':       handleFindLinks,
+        'vzw-confirm-links':    handleConfirmLinks,
         'vzw-sync-group':       handleSyncGroup,
     };
     document.addEventListener('click', function(e) {
