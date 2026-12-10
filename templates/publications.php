@@ -200,7 +200,7 @@ $status_labels = [
     <h2 style="margin-top:28px"><?php esc_html_e( 'Alle publicaties', 'eme-vzw-helper' ); ?></h2>
     <table class="vzw-pub-table">
         <thead><tr>
-            <th>#</th><th><?php esc_html_e( 'Datum AV', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Status', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Acties', 'eme-vzw-helper' ); ?></th>
+            <th>#</th><th><?php esc_html_e( 'Datum AV', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Status', 'eme-vzw-helper' ); ?></th><th><?php esc_html_e( 'Acties', 'eme-vzw-helper' ); ?></th><th>Hulp</th>
         </tr></thead>
         <tbody>
 	<?php foreach ( $all_pubs as $p ):
@@ -219,8 +219,10 @@ $status_labels = [
 		    <?php if ($board_changes): ?>
                     <button type="button" class="button button-small vzw-gen-bestuursverbod" data-pub-id="<?php echo $p ? (int) $p->id : ''; ?>">📋 Verklaring op eer bestuursverbod</button>
                	    <?php endif; ?>
-                    <button type="button" class="button button-small vzw-howto-send" data-pub-id="<?php echo (int) $p->id; ?>" title="<?php esc_attr_e( 'Hoe deze publicatie neerleggen bij de griffie?', 'eme-vzw-helper' ); ?>">ℹ️ Hoe deze publicatie neerleggen?</button>
                     <button type="button" class="button button-small vzw-delete-pub" data-id="<?php echo (int) $p->id; ?>">✕</button>
+                </td>
+                <td>
+                    <button type="button" class="button button-small vzw-howto-send" data-pub-id="<?php echo (int) $p->id; ?>" title="<?php esc_attr_e( 'Hoe deze publicatie neerleggen bij de griffie?', 'eme-vzw-helper' ); ?>">ℹ️ Hoe deze publicatie neerleggen?</button>
                 </td>
             </tr>
         <?php endforeach; ?>
