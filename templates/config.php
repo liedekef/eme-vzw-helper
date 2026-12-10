@@ -26,7 +26,6 @@ $base_url   = admin_url( 'admin.php?page=emevzwhelper-config' );
     <a href="<?php echo esc_url( add_query_arg( 'tab', 'fiscal', $base_url ) ); ?>" class="nav-tab <?php echo $active_tab === 'fiscal' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Boekjaar en valuta', 'eme-vzw-helper' ); ?></a>
     <a href="<?php echo esc_url( add_query_arg( 'tab', 'deadlines', $base_url ) ); ?>" class="nav-tab <?php echo $active_tab === 'deadlines' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Deadlines', 'eme-vzw-helper' ); ?></a>
     <a href="<?php echo esc_url( add_query_arg( 'tab', 'board', $base_url ) ); ?>" class="nav-tab <?php echo $active_tab === 'board' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Bestuur', 'eme-vzw-helper' ); ?></a>
-    <a href="<?php echo esc_url( add_query_arg( 'tab', 'volunteers', $base_url ) ); ?>" class="nav-tab <?php echo $active_tab === 'volunteers' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Vrijwilligers', 'eme-vzw-helper' ); ?></a>
     <a href="<?php echo esc_url( add_query_arg( 'tab', 'access', $base_url ) ); ?>" class="nav-tab <?php echo $active_tab === 'access' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Toegangsbeheer', 'eme-vzw-helper' ); ?></a>
     <a href="<?php echo esc_url( add_query_arg( 'tab', 'advanced', $base_url ) ); ?>" class="nav-tab <?php echo $active_tab === 'advanced' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Geavanceerd', 'eme-vzw-helper' ); ?></a>
 </nav>
@@ -353,68 +352,6 @@ $base_url   = admin_url( 'admin.php?page=emevzwhelper-config' );
         <span class="description"><?php esc_html_e( 'Enkel statische groepen. De gekozen groep wordt door de helper beheerd: wie niet in de sync zit, wordt verwijderd. Bij een andere keuze blijft de vorige groep ongewijzigd.', 'eme-vzw-helper' ); ?></span>
     </div>
 </div>
-</fieldset>
-
-<?php elseif ( $active_tab === 'volunteers' ) : ?>
-
-<h2><?php esc_html_e( 'Vrijwilligersvergoedingen', 'eme-vzw-helper' ); ?></h2>
-<div class="vzw-row">
-    <div class="vzw-field">
-        <label for="vol_day_limit"><?php esc_html_e( 'Dagplafond forfait (€ per vrijwilliger)', 'eme-vzw-helper' ); ?></label>
-        <input type="number" step="0.01" min="0" id="vol_day_limit" name="vol_day_limit" value="<?php echo esc_attr( $config->vol_day_limit ?? 0 ); ?>">
-    </div>
-    <div class="vzw-field">
-        <label for="vol_year_limit"><?php esc_html_e( 'Jaarplafond forfait (€ per vrijwilliger)', 'eme-vzw-helper' ); ?></label>
-        <input type="number" step="0.01" min="0" id="vol_year_limit" name="vol_year_limit" value="<?php echo esc_attr( $config->vol_year_limit ?? 0 ); ?>">
-    </div>
-    <div class="vzw-field">
-        <label for="vol_km_rate_car"><?php esc_html_e( 'Max. kilometertarief auto (€/km)', 'eme-vzw-helper' ); ?></label>
-        <input type="number" step="0.0001" min="0" id="vol_km_rate_car" name="vol_km_rate_car" value="<?php echo esc_attr( $config->vol_km_rate_car ?? 0 ); ?>">
-        <span class="description"><?php esc_html_e( 'Maximum per km; per vergoeding mag je een lager tarief ingeven.', 'eme-vzw-helper' ); ?></span>
-    </div>
-    <div class="vzw-field">
-        <label for="vol_km_rate_bike"><?php esc_html_e( 'Max. kilometertarief fiets (€/km)', 'eme-vzw-helper' ); ?></label>
-        <input type="number" step="0.0001" min="0" id="vol_km_rate_bike" name="vol_km_rate_bike" value="<?php echo esc_attr( $config->vol_km_rate_bike ?? 0 ); ?>">
-        <span class="description"><?php esc_html_e( 'Maximum per km; per vergoeding mag je een lager tarief ingeven.', 'eme-vzw-helper' ); ?></span>
-    </div>
-    <div class="vzw-field">
-        <label for="vol_limits_year"><?php esc_html_e( 'Plafonds/tarieven gelden voor jaar', 'eme-vzw-helper' ); ?></label>
-        <input type="number" min="2000" max="2100" id="vol_limits_year" name="vol_limits_year" value="<?php echo esc_attr( $config->vol_limits_year ?? '' ); ?>">
-        <span class="description"><?php esc_html_e( 'De forfaitplafonds en kilometertarieven worden jaarlijks geïndexeerd. Zodra dit jaar ouder is dan het huidige, krijg je een melding op de pagina Vrijwilligers.', 'eme-vzw-helper' ); ?></span>
-    </div>
-    <div class="vzw-field" style="flex:2">
-        <label for="vol_limits_url"><?php esc_html_e( 'Link om de actuele bedragen op te zoeken', 'eme-vzw-helper' ); ?></label>
-        <input type="url" id="vol_limits_url" name="vol_limits_url" value="<?php echo esc_attr( $config->vol_limits_url ?? '' ); ?>">
-        <span class="description"><?php esc_html_e( 'De dag-/jaarplafonds gelden enkel voor de forfaitaire vergoeding. Kilometervergoeding (auto/fiets, max tarief) en openbaar vervoer (met bewijs) vallen onder één gezamenlijk jaarmaximum = 2000 × max. km-tarief auto. Werkelijke kostenvergoedingen (met bewijs) vallen niet onder deze forfaitplafonds.', 'eme-vzw-helper' ); ?></span>
-    </div>
-</div>
-
-<div class="vzw-row">
-    <div class="vzw-field">
-        <label for="vol_group_id"><?php esc_html_e( 'EME-groep van de vrijwilligers (optioneel)', 'eme-vzw-helper' ); ?></label>
-        <select id="vol_group_id" name="vol_group_id">
-            <option value="0"><?php esc_html_e( '— Geen —', 'eme-vzw-helper' ); ?></option>
-            <?php foreach ( $eme_groups as $group ): ?>
-            <option value="<?php echo (int) $group['group_id']; ?>" <?php echo selected( (int) ( $config->vol_group_id ?? 0 ), (int) $group['group_id'], false ); ?>><?php echo esc_html( $group['name'] ); ?></option>
-            <?php endforeach; ?>
-        </select>
-        <span class="description"><?php esc_html_e( 'Enkel om te waarschuwen als iemand een vergoeding krijgt maar niet in deze groep zit. Er wordt niets naar EME geschreven.', 'eme-vzw-helper' ); ?></span>
-    </div>
-</div>
-
-<div class="vzw-row">
-    <div class="vzw-field" style="flex:2">
-        <label><?php esc_html_e( 'Taakinschrijvingen importeren uit deze event-categorieën', 'eme-vzw-helper' ); ?></label>
-        <?php foreach ( eme_get_categories() as $cat ): ?>
-        <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px">
-            <input type="checkbox" name="vol_task_categories[]" value="<?php echo (int) $cat['category_id']; ?>" <?php echo checked( in_array( (int) $cat['category_id'], array_map( 'intval', (array) ( $config->vol_task_categories ?? [] ) ), true ), true, false ); ?>>
-            <?php echo esc_html( $cat['category_name'] ); ?>
-        </label>
-        <?php endforeach; ?>
-        <span class="description"><?php esc_html_e( 'Alleen taken van events in de aangevinkte categorieën kunnen als voorstel geïmporteerd worden. Niets aangevinkt = geen import.', 'eme-vzw-helper' ); ?></span>
-    </div>
-</div>
-
 </fieldset>
 
 <?php elseif ( $active_tab === 'advanced' ) : ?>

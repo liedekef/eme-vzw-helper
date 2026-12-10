@@ -308,7 +308,7 @@ class Checklist {
                 'label'         => __( 'De vrijwilligersvergoedingen van dit kalenderjaar zijn bijgehouden en blijven binnen de plafonds.', 'eme-vzw-helper' ),
                 'weight'        => 2,
                 'group'         => 'current_year',
-                'help'          => __( 'Bij een forfaitaire kostenvergoeding moet de vzw per vrijwilliger bijhouden welke bedragen op welke dagen werden uitbetaald (zie \'Vrijwilligers\'). De plafonds worden elk jaar geïndexeerd: controleer ze in de Instellingen. Zet op "N.v.t." als er geen vergoedingen worden uitbetaald.', 'eme-vzw-helper' ),
+                'help'          => __( 'Bij een forfaitaire kostenvergoeding moet de vzw per vrijwilliger bijhouden welke bedragen op welke dagen werden uitbetaald (zie \'Vrijwilligers\' in EME Boekhouding). De plafonds worden elk jaar geïndexeerd: controleer ze in de Instellingen van EME Boekhouding. Zet op "N.v.t." als er geen vergoedingen worden uitbetaald.', 'eme-vzw-helper' ),
                 'sub_questions' => [
                     [ 'label' => __( 'Zijn de plafonds in de Instellingen bijgewerkt voor dit jaar?', 'eme-vzw-helper' ),     'type' => 'yesno' ],
                     [ 'label' => __( 'Blijft elke vrijwilliger onder het dag- en jaarplafond?', 'eme-vzw-helper' ),            'type' => 'yesno' ],

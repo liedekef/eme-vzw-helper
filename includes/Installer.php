@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'emevzw_db_version';
-    const DB_VERSION        = '13';
+    const DB_VERSION        = '14';
 
     /**
      * Activation hook. WordPress calls it once, also for a network activation
@@ -170,6 +170,18 @@ class Installer {
                 }
                 $role->remove_cap( 'emevzw_view_volunteers' );
                 $role->remove_cap( 'emevzw_manage_volunteers' );
+            }
+        }
+        // v14: vrijwilligersinstellingen verhuisden naar eme-accounting. Ruim
+        // de resterende vol_* keys op uit de helper settings.
+        if ( $current_version < 14 ) {
+            $settings = get_option( 'emevzw_helper_settings', [] );
+            if ( is_array( $settings ) ) {
+                foreach ( [ 'vol_day_limit', 'vol_year_limit', 'vol_limits_year', 'vol_limits_url',
+                            'vol_km_rate_car', 'vol_km_rate_bike', 'vol_group_id', 'vol_task_categories' ] as $key ) {
+                    unset( $settings[ $key ] );
+                }
+                update_option( 'emevzw_helper_settings', $settings );
             }
         }
     }
