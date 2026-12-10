@@ -180,7 +180,7 @@
             b.classList.remove('active-yes', 'active-no', 'active-na', 'active-pending');
         });
         btn.classList.add(`active-${status}`);
-        //syncSubRequired($item);
+        syncSubRequired($item);
 
         ajax('eme_vzw_save_check', {
             fiscal_year: year,
@@ -205,6 +205,22 @@
             }
         });
         return subs;
+    }
+
+    // Sync sub-question required/enabled state with the parent item's status.
+    // When status is "yes" the sub-inputs are required; otherwise they are cleared and disabled.
+    function syncSubRequired($item) {
+        const activeBtn = $item.querySelector('.vzw-status-btn.active-yes, .vzw-status-btn.active-no, .vzw-status-btn.active-na, .vzw-status-btn.active-pending');
+        const status = activeBtn?.dataset?.status;
+        const required = status === 'yes';
+        findAll($item, '.vzw-sub-input').forEach(function(el) {
+            el.required = required;
+            el.disabled = !required;
+            if (!required) {
+                if (el.type === 'radio') el.checked = false;
+                else el.value = '';
+            }
+        });
     }
 
     // Note input change → auto-save after 800ms debounce
@@ -628,6 +644,7 @@
         'vzw-delete-board':     handleDeleteBoard,
         'vzw-reactivate-board': handleReactivateBoard,
         'vzw-purge-board':      handlePurgeBoard,
+        'vzw-sync-group':       handleSyncGroup,
     };
     document.addEventListener('click', function(e) {
         for (const [cls, handler] of Object.entries(clickHandlers)) {
