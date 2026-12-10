@@ -536,6 +536,24 @@
         });
     }
 
+    // Delete a single board-member attachment.
+    async function handleDeleteBoardAttachment(btn) {
+        if (!confirm(i18n.confirm_delete_attachment)) return;
+        const parentlink = btn.closest('.del_upload-button');
+        const formData = {
+            id: parentlink.dataset.id,
+            name: parentlink.dataset.name,
+            type: parentlink.dataset.type,
+            key: parentlink.dataset.key,
+            random_id: parentlink.dataset.random_id,
+        };
+        ajax('eme_vzw_del_board_attachment', formData,
+            () => {
+                const spanEl = document.getElementById('span_' + parentlink.dataset.random_id);
+                if (spanEl) spanEl.remove();
+            });
+    }
+
     function handleFindLinks(btn) {
         const container = document.getElementById('vzw-link-suggestions');
         if (!container) return;
@@ -649,6 +667,7 @@
         'vzw-delete-board':     handleDeleteBoard,
         'vzw-reactivate-board': handleReactivateBoard,
         'vzw-purge-board':      handlePurgeBoard,
+        'del_upload-button':    handleDeleteBoardAttachment,
         'vzw-find-links':       handleFindLinks,
         'vzw-confirm-links':    handleConfirmLinks,
         'vzw-sync-group':       handleSyncGroup,
@@ -673,9 +692,9 @@
             $btn.textContent = i18n.saving;
             $btn.disabled = true;
             const formData = new FormData(this);
-            const data = {};
-            formData.forEach((value, key) => { data[key] = value; });
-            ajax('eme_vzw_save_board_member', data, () => location.reload(), function(msg) {
+            formData.append('action', 'eme_vzw_save_board_member');
+            formData.append('nonce', nonce);
+            ajaxForm(formData, () => location.reload(), function(msg) {
                 $btn.textContent = i18n.save;
                 $btn.disabled = false;
                 alert(msg);

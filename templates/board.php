@@ -113,7 +113,7 @@ $function_titles  = EMEVzw\Config::function_titles();
 <!-- Add / Edit form -->
 <div class="vzw-form-box">
 <h2><?php echo $edit_m ? esc_html__( 'Bestuurder bewerken', 'eme-vzw-helper' ) : esc_html__( 'Bestuurder toevoegen', 'eme-vzw-helper' ); ?></h2>
-<form id="vzw-board-form">
+<form id="vzw-board-form" enctype="multipart/form-data">
 <input type="hidden" name="id" value="<?php echo $edit_m ? (int) $edit_m->id : 0; ?>">
 <input type="hidden" name="is_active" value="<?php echo $edit_m ? (int) $edit_m->is_active : 1; ?>">
 <input type="hidden" id="vzw_person_id" name="person_id" value="<?php echo $edit_m ? (int) ( $edit_m->person_id ?? 0 ) : 0; ?>">
@@ -214,11 +214,32 @@ $linked_person = ( $edit_m && ! empty( $edit_m->person_id ) && function_exists( 
             <?php esc_html_e( 'Geen bestuursverbod gecontroleerd en bevestigd (wet 4 mei 2023)', 'eme-vzw-helper' ); ?>
         </label>
         <span class="description"><?php _e( 'Verplicht bij elke (her)benoeming – controleer via <a target="_blank" href="https://justban.just.fgov.be/">Centraal register van bestuursverboden</a>.', 'eme-vzw-helper' ); ?></span>
+        </div>
     </div>
-</div>
 
-<p>
-    <button type="submit" class="button button-primary submit-btn"><?php esc_html_e( 'Opslaan', 'eme-vzw-helper' ); ?></button>
+    <div class="vzw-row">
+        <div class="vzw-field">
+            <label for="boardmember-files"><?php esc_html_e( 'Bijlagen', 'eme-vzw-helper' ); ?></label>
+            <?php if ( $edit_m ):
+                $existing_files = EMEVzw\Config::get_attachments()->get_delete_links_html( (int) $edit_m->id, 'boardmember' );
+                if ( $existing_files ):
+            ?>
+            <div id="vzw-boardmember-attachments" class="vzw-attachments">
+                <?php echo $existing_files; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted HTML from EMEFileAttachments ?>
+            </div>
+            <?php endif; endif; ?>
+            <?php if ( ! $edit_m || (int) $edit_m->is_active === 1 ): ?>
+            <input type="file" name="files[]" id="boardmember-files" multiple
+                   accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt">
+            <span class="description"><?php esc_html_e( 'Optioneel: kopie identiteitsdocument (pas voorkant/achterkant) of andere stukken bij de bestuurder.', 'eme-vzw-helper' ); ?></span>
+            <?php else: ?>
+            <span class="description"><?php esc_html_e( 'Bijlagen kunnen alleen worden toegevoegd aan een actieve bestuurder.', 'eme-vzw-helper' ); ?></span>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <p>
+        <button type="submit" class="button button-primary submit-btn"><?php esc_html_e( 'Opslaan', 'eme-vzw-helper' ); ?></button>
     <?php if ( $edit_m ): ?><a href="<?php echo esc_url( admin_url( 'admin.php?page=emevzwhelper-board' ) ); ?>" class="button"><?php esc_html_e( 'Annuleren', 'eme-vzw-helper' ); ?></a><?php endif; ?>
 </p>
 </form>

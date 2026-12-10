@@ -36,8 +36,9 @@ class Assets {
             'nonce'   => wp_create_nonce( 'eme_vzw_nonce' ),
             'ajaxUrl' => admin_url( 'admin-ajax.php' ),
             'i18n'    => [
-                'confirm_delete_pub' => __( 'Publicatie verwijderen?', 'eme-vzw-helper' ),
-                'confirm_delete'     => __( 'Bestuurder deactiveren? Je kan dit ongedaan maken via "Heractiveer".', 'eme-vzw-helper' ),
+            'confirm_delete_pub' => __( 'Publicatie verwijderen?', 'eme-vzw-helper' ),
+            'confirm_delete'     => __( 'Bestuurder deactiveren? Je kan dit ongedaan maken via "Heractiveer".', 'eme-vzw-helper' ),
+            'confirm_delete_attachment' => __( 'Deze bijlage verwijderen?', 'eme-vzw-helper' ),
                 'confirm_reactivate' => __( 'Bestuurder terug activeren?', 'eme-vzw-helper' ),
                 'confirm_purge'      => __( 'Bestuurder DEFINITIEF verwijderen? Dit kan niet ongedaan worden gemaakt.', 'eme-vzw-helper' ),
                 'purge'              => __( 'Definitief verwijderen', 'eme-vzw-helper' ),

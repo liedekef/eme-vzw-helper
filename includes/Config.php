@@ -12,9 +12,23 @@ class Config {
         add_action( 'wp_ajax_eme_vzw_delete_board_member', [ __CLASS__, 'ajax_delete_board' ] );
         add_action( 'wp_ajax_eme_vzw_purge_board_member',  [ __CLASS__, 'ajax_purge_board' ] );
         add_action( 'wp_ajax_eme_vzw_snapselect_searchemeperson', 'eme_ajax_chooseperson_snapselect' );
+
+        // Bijlagen bij bestuurders.
+        add_action( 'wp_ajax_eme_vzw_del_board_attachment',   [ __CLASS__, 'ajax_delete_board_attachment' ] );
+        add_action( 'wp_ajax_' . EMEFileAttachments::DOWNLOAD_ACTION, [ __CLASS__, 'ajax_download_board_attachment' ] );
+
+        $upload = wp_upload_dir();
+        self::$attachments = new EMEFileAttachments(
+            $upload['basedir'] . '/eme-vzw-helper',
+            $upload['baseurl'] . '/eme-vzw-helper'
+        );
+        self::$attachments->protect();
     }
 
     private const OPTION_NAME = 'emevzw_helper_settings';
+
+    /** @var EMEFileAttachments */
+    private static EMEFileAttachments $attachments;
 
     /**
      * Officiële wettelijke hoedanigheden (wet 4 mei 2023 + WVV).
@@ -248,12 +262,18 @@ class Config {
         if ( $id > 0 ) {
             $wpdb->update( $wpdb->prefix . 'emevzw_board', $row, [ 'id' => $id ], null, [ '%d' ] );
             EmeSync::sync_to_group();
+            self::$attachments->upload( $id, 'boardmember' );
             return $id;
         }
         $wpdb->insert( $wpdb->prefix . 'emevzw_board', $row );
         $new_id = (int) $wpdb->insert_id;
         EmeSync::sync_to_group();
+        self::$attachments->upload( $new_id, 'boardmember' );
         return $new_id;
+    }
+
+    public static function get_attachments(): EMEFileAttachments {
+        return self::$attachments;
     }
 
     public static function ajax_save(): void {
@@ -297,8 +317,21 @@ class Config {
             wp_send_json_error( 'Kan enkel inactieve bestuurders definitief verwijderen.' );
         }
         $wpdb->delete( $wpdb->prefix . 'emevzw_board', [ 'id' => $id ], [ '%d' ] );
+        self::$attachments->delete_all( $id, 'boardmember' );
         EmeSync::sync_to_group();
         wp_send_json_success();
+    }
+
+    public static function ajax_delete_board_attachment(): void {
+        check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
+        if ( ! Capabilities::can_manage( 'board' ) ) wp_send_json_error();
+        self::$attachments->ajax_delete();
+    }
+
+    public static function ajax_download_board_attachment(): void {
+        check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
+        if ( ! Capabilities::can_manage( 'board' ) ) wp_die( esc_html__( 'Geen rechten.', 'eme-vzw-helper' ), '', [ 'response' => 403 ] );
+        self::$attachments->ajax_download();
     }
 
     private static function isValidCurrencyCode($currency) {
