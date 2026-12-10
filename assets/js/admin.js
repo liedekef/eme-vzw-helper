@@ -180,7 +180,7 @@
             b.classList.remove('active-yes', 'active-no', 'active-na', 'active-pending');
         });
         btn.classList.add(`active-${status}`);
-        syncSubRequired($item);
+        //syncSubRequired($item);
 
         ajax('eme_vzw_save_check', {
             fiscal_year: year,
@@ -615,6 +615,27 @@
             if (result) result.textContent = msg;
         });
     }
+
+    /* ── Single delegated click handler ──────────────────────────── */
+    const clickHandlers = {
+        'vzw-status-btn':       handleStatusBtn,
+        'btn-add-board-change': handleAddBoardChange,
+        'vzw-remove-row':       handleRemoveRow,
+        'vzw-gen-doc':          handleGenDoc,
+        'vzw-howto-send':       handleVzwHowtoSend,
+        'vzw-gen-bestuursverbod': handleGenBestuursverbod,
+        'vzw-delete-pub':       handleDeletePub,
+        'vzw-delete-board':     handleDeleteBoard,
+        'vzw-reactivate-board': handleReactivateBoard,
+        'vzw-purge-board':      handlePurgeBoard,
+    };
+    document.addEventListener('click', function(e) {
+        for (const [cls, handler] of Object.entries(clickHandlers)) {
+            const btn = e.target.closest(`#${cls}, .${cls}`);
+            if (btn) { handler(btn, e); return; }
+        }
+    });
+
 
     /* ════════════════════════════════════════════════════════════════
      * BOARD / CONFIG FORMS
