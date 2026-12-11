@@ -53,6 +53,9 @@ $function_titles  = EMEVzw\Config::function_titles();
         <?php if ( $m->no_management_ban ): ?>
         <div style="color:#00a32a">✓ <?php esc_html_e( 'Geen bestuursverbod bevestigd', 'eme-vzw-helper' ); ?></div>
         <?php endif; ?>
+        <div class="vzw-attachments">
+        <?php echo EMEVzw\Config::get_attachments()->get_links_html( (int) $m->id, 'boardmember' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted HTML from EMEFileAttachments ?>
+        </div>
     </div>
     <p style="margin:8px 0 0">
         <a href="<?php echo esc_url( admin_url( 'admin.php?page=emevzwhelper-board&edit=' . $m->id ) ); ?>" class="button button-small"><?php esc_html_e( 'Bewerk', 'eme-vzw-helper' ); ?></a>
@@ -229,7 +232,7 @@ $linked_person = ( $edit_m && ! empty( $edit_m->person_id ) && function_exists( 
             </div>
             <?php endif; endif; ?>
             <?php if ( ! $edit_m || (int) $edit_m->is_active === 1 ): ?>
-            <input type="file" name="files[]" id="boardmember-files" multiple
+            <input type="file" name="files[]" id="boardmember-files" style="width: fit-content;" multiple
                    accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt">
             <span class="description"><?php esc_html_e( 'Optioneel: kopie identiteitsdocument (pas voorkant/achterkant) of andere stukken bij de bestuurder.', 'eme-vzw-helper' ); ?></span>
             <?php else: ?>
