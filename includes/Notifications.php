@@ -46,6 +46,40 @@ class Notifications {
             }
         }
 
+        // ID-kaart verval: alarm 90 dagen voor vervaldatum, en bij verlopen kaart
+        $expiring = Config::get_id_card_expiring();
+        if ( $expiring ) {
+            $idcard_lines = [];
+            foreach ( $expiring as $m ) {
+                $status   = Config::id_card_status( $m );
+                $date_txt = date_i18n( 'd/m/Y', strtotime( $m->id_card_valid_until ) );
+                $name     = trim( $m->first_name . ' ' . $m->last_name );
+                $key      = 'idcard_' . (int) $m->id;
+                if ( ( $sent_log[ $key ] ?? '' ) !== $m->id_card_valid_until ) {
+                    if ( $status['expired'] ) {
+                        $idcard_lines[] = sprintf(
+                            // translators: %1$s = naam bestuurder, %2$s = vervaldatum
+                            __( 'ID-kaart van %1$s is verlopen op %2$s. Vraag een nieuwe kopie bij de bestuurder.', 'eme-vzw-helper' ),
+                            $name,
+                            $date_txt
+                        );
+                    } else {
+                        $idcard_lines[] = sprintf(
+                            // translators: %1$s = naam bestuurder, %2$s = vervaldatum, %3$d = dagen nog te gaan
+                            __( 'ID-kaart van %1$s verloopt op %2$s (nog %3$d dagen). Vraag tijdig een nieuwe kopie.', 'eme-vzw-helper' ),
+                            $name,
+                            $date_txt,
+                            $status['days']
+                        );
+                    }
+                }
+                $sent_log[ $key ] = $m->id_card_valid_until;
+            }
+            if ( $idcard_lines ) {
+                $warnings['idcard'] = implode( "\n", $idcard_lines );
+            }
+        }
+
         // UBO jaarlijkse bevestiging
         if ( $config->ubo_last_confirmed ) {
             $last = new \DateTime( $config->ubo_last_confirmed );
@@ -79,11 +113,23 @@ class Notifications {
 
         // Log de verzonden warnings
         foreach ( array_keys( $warnings ) as $key ) {
+            if ( str_starts_with( $key, 'idcard_' ) ) {
+                continue; // idcard keys houden de vervaldatum, zie hieronder
+            }
             $sent_log[ $key ] = time();
         }
         // afwijking voor board_mandate: datum: één herinnering per einddatum
         if ( isset( $warnings['board_mandate'] ) ) {
             $sent_log['board_mandate'] = $earliest;
+        }
+        // idcard: één herinnering per vervaldatum per bestuurder
+        if ( isset( $warnings['idcard'] ) ) {
+            foreach ( $expiring as $m ) {
+                $key = 'idcard_' . (int) $m->id;
+                if ( isset( $sent_log[ $key ] ) ) {
+                    $sent_log[ $key ] = $m->id_card_valid_until;
+                }
+            }
         }
         update_option( 'emevzw_notification_sent', $sent_log );
     }

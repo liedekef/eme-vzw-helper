@@ -55,6 +55,26 @@ $function_titles  = EMEVzw\Config::function_titles();
         <?php endif; ?>
         <div class="vzw-attachments">
         <?php echo EMEVzw\Config::get_attachments()->get_links_html( (int) $m->id, 'boardmember' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted HTML from EMEFileAttachments ?>
+        <?php $idcard_links = EMEVzw\Config::get_attachments()->get_links_html( (int) $m->id, 'boardmember', 'idcard' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+        <?php if ( $idcard_links ): ?>
+        <div class="vzw-attachments-idcard">
+            <span class="description"><?php esc_html_e( 'Kopie identiteitskaart ', 'eme-vzw-helper' ); ?></span>
+            <?php
+            $id_card = EMEVzw\Config::id_card_status( $m );
+            if ( $id_card['days'] !== null ):
+            ?>
+                <span <?php echo $id_card['expired'] ? 'style="color:#d63638;font-weight:600"' : ( $id_card['within_90'] ? 'style="color:#dba617;font-weight:600"' : '' ); ?>>
+                    <?php esc_html_e( '(geldig tot:', 'eme-vzw-helper' ); ?>
+                    <?php echo esc_html( date_i18n( 'd/m/Y', strtotime( $m->id_card_valid_until ) ) ); ?>
+                    <?php echo $id_card['expired'] ? ' ⚠️' : ''; ?>
+                    <?php echo $id_card['within_90'] ? ' ⏰' : ''; ?>
+                    <?php echo ')'; ?>
+                </span>
+            <?php endif; ?>
+            <?php echo ':'; ?>
+            <?php echo $idcard_links; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted HTML from EMEFileAttachments ?>
+        </div>
+        <?php endif; ?>
         </div>
     </div>
     <p style="margin:8px 0 0">
@@ -221,6 +241,32 @@ $linked_person = ( $edit_m && ! empty( $edit_m->person_id ) && function_exists( 
     </div>
 
     <div class="vzw-row">
+        <div class="vzw-field" style="max-width:300px">
+            <label for="idcard-files"><?php esc_html_e( 'Kopie identiteitskaart', 'eme-vzw-helper' ); ?></label>
+            <?php if ( $edit_m ):
+                $existing_idcards = EMEVzw\Config::get_attachments()->get_delete_links_html( (int) $edit_m->id, 'boardmember', 'idcard' );
+                if ( $existing_idcards ):
+            ?>
+            <div id="vzw-boardmember-idcards" class="vzw-attachments">
+                <?php echo $existing_idcards; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted HTML from EMEFileAttachments ?>
+            </div>
+            <?php endif; endif; ?>
+            <?php if ( ! $edit_m || (int) $edit_m->is_active === 1 ): ?>
+            <input type="file" name="idcard[]" id="idcard-files" style="width: fit-content;" multiple
+                   accept=".pdf,.jpg,.jpeg,.png,.gif,.webp">
+            <span class="description"><?php esc_html_e( 'Kopie identiteitskaart (voorkant en achterkant) van de bestuurder.', 'eme-vzw-helper' ); ?></span>
+            <?php else: ?>
+            <span class="description"><?php esc_html_e( 'ID-kaartkopie kan alleen worden toegevoegd aan een actieve bestuurder.', 'eme-vzw-helper' ); ?></span>
+            <?php endif; ?>
+        </div>
+        <div class="vzw-field" style="max-width:200px">
+            <label for="id_card_valid_until"><?php esc_html_e( 'Identiteitskaart geldig tot', 'eme-vzw-helper' ); ?></label>
+            <input type="date" id="id_card_valid_until" name="id_card_valid_until" value="<?php echo esc_attr( $edit_m->id_card_valid_until ?? '' ); ?>">
+            <span class="description"><?php esc_html_e( 'Er wordt een herinnering uitgestuurd 90 dagen voor de vervaldatum.', 'eme-vzw-helper' ); ?></span>
+        </div>
+    </div>
+
+    <div class="vzw-row">
         <div class="vzw-field">
             <label for="boardmember-files"><?php esc_html_e( 'Bijlagen', 'eme-vzw-helper' ); ?></label>
             <?php if ( $edit_m ):
@@ -234,7 +280,7 @@ $linked_person = ( $edit_m && ! empty( $edit_m->person_id ) && function_exists( 
             <?php if ( ! $edit_m || (int) $edit_m->is_active === 1 ): ?>
             <input type="file" name="files[]" id="boardmember-files" style="width: fit-content;" multiple
                    accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt">
-            <span class="description"><?php esc_html_e( 'Optioneel: kopie identiteitsdocument (pas voorkant/achterkant) of andere stukken bij de bestuurder.', 'eme-vzw-helper' ); ?></span>
+            <span class="description"><?php esc_html_e( 'Optioneel: andere stukken bij de bestuurder.', 'eme-vzw-helper' ); ?></span>
             <?php else: ?>
             <span class="description"><?php esc_html_e( 'Bijlagen kunnen alleen worden toegevoegd aan een actieve bestuurder.', 'eme-vzw-helper' ); ?></span>
             <?php endif; ?>

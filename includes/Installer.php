@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'emevzw_db_version';
-    const DB_VERSION        = '14';
+    const DB_VERSION        = '15';
 
     /**
      * Activation hook. WordPress calls it once, also for a network activation
@@ -172,6 +172,15 @@ class Installer {
                 $role->remove_cap( 'emevzw_manage_volunteers' );
             }
         }
+        // v15: ID-kaart vervaldatum per bestuurder.
+        if ( $current_version < 15 ) {
+            $table   = "{$wpdb->prefix}emevzw_board";
+            $columns = $wpdb->get_col( "DESCRIBE `$table`", 0 ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            if ( is_array( $columns ) && ! in_array( 'id_card_valid_until', $columns, true ) ) {
+                $wpdb->query( "ALTER TABLE `$table` ADD COLUMN id_card_valid_until DATE DEFAULT NULL AFTER end_date" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
+        }
+
         // v14: vrijwilligersinstellingen verhuisden naar eme-accounting. Ruim
         // de resterende vol_* keys op uit de helper settings.
         if ( $current_version < 14 ) {

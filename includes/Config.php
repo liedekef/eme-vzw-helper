@@ -136,6 +136,46 @@ class Config {
     }
 
     /**
+     * ID-kaart vervalstatus voor een bestuurder.
+     * Retourneert ['expired' => bool, 'days' => int|null, 'within_90' => bool].
+     * days > 0 = dagen nog te gaan, days < 0 = al verlopen.
+     */
+    public static function id_card_status( object $member ): array {
+        $result = [ 'expired' => false, 'days' => null, 'within_90' => false ];
+        $date = $member->id_card_valid_until ?? null;
+        if ( ! $date ) {
+            return $result;
+        }
+        $today  = new \DateTime( current_time( 'Y-m-d' ) );
+        $until  = new \DateTime( $date );
+        $diff   = $today->diff( $until );
+        $days   = (int) $diff->format( '%r%a' );
+        $result['days']       = $days;
+        $result['expired']    = $days < 0;
+        $result['within_90']  = $days >= 0 && $days <= 90;
+        return $result;
+    }
+
+    /**
+     * Alle actieve bestuurders wier ID-kaart verloopt binnen 90 dagen (of al verlopen is).
+     */
+    public static function get_id_card_expiring(): array {
+        $out = [];
+        foreach ( self::get_active_board_members() as $m ) {
+            $status = self::id_card_status( $m );
+            if ( $status['days'] !== null && ( $status['expired'] || $status['within_90'] ) ) {
+                $out[] = $m;
+            }
+        }
+        usort( $out, function( $a, $b ) {
+            $da = $a->id_card_valid_until ?? '';
+            $db = $b->id_card_valid_until ?? '';
+            return strcmp( $da, $db );
+        } );
+        return $out;
+    }
+
+    /**
      * Alle bestuurders, ongeacht is_active, gesorteerd:
      * actieve leden eerst, daarna inactieve, beide alfabetisch op achternaam.
      */
@@ -233,6 +273,7 @@ class Config {
             'appointed_date'       => ! empty( $data['appointed_date'] ) ? eme_sanitize_request( $data['appointed_date'] ) : null,
             'appointment_av_date'  => ! empty( $data['appointment_av_date'] ) ? eme_sanitize_request( $data['appointment_av_date'] ) : null,
             'end_date'             => ! empty( $data['end_date'] ) ? eme_sanitize_request( $data['end_date'] ) : null,
+            'id_card_valid_until'  => ! empty( $data['id_card_valid_until'] ) ? eme_sanitize_request( $data['id_card_valid_until'] ) : null,
             'no_management_ban'    => (int) (bool) ( $data['no_management_ban'] ?? 0 ),
             'is_active'            => (int) (bool) ( $data['is_active'] ?? 1 ),
             'is_legal_entity'      => (int) (bool) ( $data['is_legal_entity'] ?? 0 ),
@@ -262,13 +303,15 @@ class Config {
         if ( $id > 0 ) {
             $wpdb->update( $wpdb->prefix . 'emevzw_board', $row, [ 'id' => $id ], null, [ '%d' ] );
             EmeSync::sync_to_group();
-            self::$attachments->upload( $id, 'boardmember' );
+            self::$attachments->upload( $id, 'boardmember', 'files' );
+            self::$attachments->upload( $id, 'boardmember', 'idcard' );
             return $id;
         }
         $wpdb->insert( $wpdb->prefix . 'emevzw_board', $row );
         $new_id = (int) $wpdb->insert_id;
         EmeSync::sync_to_group();
-        self::$attachments->upload( $new_id, 'boardmember' );
+        self::$attachments->upload( $new_id, 'boardmember', 'files' );
+        self::$attachments->upload( $new_id, 'boardmember', 'idcard' );
         return $new_id;
     }
 
