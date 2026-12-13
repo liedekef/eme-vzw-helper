@@ -58,7 +58,7 @@ $function_titles  = EMEVzw\Config::function_titles();
         <?php $idcard_links = EMEVzw\Config::get_attachments()->get_links_html( (int) $m->id, 'boardmember', 'idcard' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         <?php if ( $idcard_links ): ?>
         <div class="vzw-attachments-idcard">
-            <span class="description"><?php esc_html_e( 'Kopie identiteitskaart ', 'eme-vzw-helper' ); ?></span>
+            <?php esc_html_e( 'Kopie identiteitskaart ', 'eme-vzw-helper' ); ?>
             <?php
             $id_card = EMEVzw\Config::id_card_status( $m );
             if ( $id_card['days'] !== null ):

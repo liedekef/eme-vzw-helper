@@ -549,7 +549,7 @@
         };
         ajax('eme_vzw_del_board_attachment', formData,
             () => {
-                const spanEl = document.getElementById('span_' + parentlink.dataset.random_id);
+                const spanEl = parentlink.closest('div');
                 if (spanEl) spanEl.remove();
             });
     }
