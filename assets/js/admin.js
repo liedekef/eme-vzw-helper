@@ -449,6 +449,37 @@
         });
     }
 
+    // Generate statuten PDF
+    function handleStatutenPdf(btn) {
+        const id = btn.dataset.id;
+        if (!id) return;
+        const originalText = btn.textContent;
+        btn.textContent = i18n.pleasewait;
+        btn.disabled = true;
+
+        const url = `${ajaxUrl}?action=eme_vzw_download_statuten_pdf&nonce=${nonce}&id=${id}`;
+        fetch(url)
+        .then(response => response.blob())
+        .then(blob => {
+            const blobUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            const filename = btn.dataset.filename || 'document';
+            link.download = `Statuten - ${filename}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(blobUrl);
+            btn.disabled = false;
+            btn.textContent = originalText;
+        })
+        .catch(error => {
+            console.error('Download failed:', error);
+            btn.disabled = false;
+            btn.textContent = originalText;
+        });
+    }
+
     // Howto dialog
     function handleVzwHowtoSend(btn) {
         const pubId = btn.dataset.pubId || 0;
@@ -676,6 +707,7 @@
         'vzw-gen-doc':          handleGenDoc,
         'vzw-howto-send':       handleVzwHowtoSend,
         'vzw-gen-bestuursverbod': handleGenBestuursverbod,
+        'vzw-statuten-pdf':     handleStatutenPdf,
         'vzw-delete-pub':       handleDeletePub,
         'vzw-delete-statuten':  handleDeleteStatuten,
         'vzw-delete-board':     handleDeleteBoard,

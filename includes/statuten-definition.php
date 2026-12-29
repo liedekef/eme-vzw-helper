@@ -37,7 +37,7 @@ $definition = [
     $Q( 'Wat is de naam van de vzw?', [ 'name' => $T( 'Naam' ), 'short' => $T( 'Afkorting (optioneel)' ) ], [
         'naam' => $A( 'Benaming', fn( $a ) => $par(
             "De vereniging draagt de naam \"{$a['name']}\"" . ( $a['short'] ? ", afgekort \"{$a['short']}\"" : '' ) . '.',
-            'Alle akten, facturen, aankondigingen, bekendmakingen, brieven, orders, websites en andere stukken die uitgaan van de vzw vermelden de naam, onmiddellijk voorafgegaan of gevolgd door de woorden "vereniging zonder winstoogmerk" of de afkorting "vzw", samen met het adres van de zetel, het ondernemingsnummer, het woord "rechtspersonenregister" of de afkorting "RPR", de rechtbank van de zetel en, in voorkomend geval, het e-mailadres en de website.' ) ) ] ),
+            'Alle akten, facturen, aankondigingen, bekendmakingen, brieven, orders, websites en andere stukken die uitgaan van de vzw vermelden de naam, onmiddellijk voorafgegaan of gevolgd door de woorden "vereniging zonder winstoogmerk" of de afkorting "vzw", samen met het adres van de zetel, het ondernemingsnummer, het woord "rechtspersonenregister" of de afkorting "RPR", de rechtbank van de zetel en, in voorkomend geval, het e-mailadres en de website en of de vzw in vereffening is.' ) ) ] ),
     $Q( 'Waar is de vzw gevestigd?', [
         'region'  => $S( 'Gewest', [ 'Vlaamse Gewest' => 'Vlaams Gewest', 'Waalse Gewest' => 'Waals Gewest', 'Brusselse Hoofdstedelijke Gewest' => 'Brussels Hoofdstedelijk Gewest' ] ),
         'address' => $T( 'Volledig adres (leeg = enkel het gewest, aanbevolen)' ),

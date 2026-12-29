@@ -581,6 +581,50 @@ class PdfGenerator {
         exit;
     }
 
+    /* ======================================================================
+     *  STATUTEN
+     * ====================================================================== */
+
+    /**
+     * Genereert de statuten (of het goedgekeurde snapshot) als PDF.
+     *
+     * @param int    $id    Statuten-ID
+     * @param string $dest  'I' = inline browser, 'D' = download, 'S' = string
+     */
+    public static function generate_statuten( int $id, string $dest = 'I' ) {
+        $v = Statuten::get( $id );
+        if ( ! $v ) {
+            throw new \RuntimeException( 'Statuten niet gevonden.' );
+        }
+
+        $text   = $v->status === 'approved' ? (string) $v->final_text : Statuten::full_text( $v );
+        $config = Config::get();
+
+        ob_start();
+        include EME_VZW_DIR . 'templates/pdf/statuten.php';
+        $html = ob_get_clean();
+
+        $full_html = '<!DOCTYPE html><html lang="nl"><head><meta charset="UTF-8"></head><body>' . $html . '</body></html>';
+
+        if ( ! self::load_dompdf() ) {
+            header( 'Content-Type: text/html; charset=UTF-8' );
+            echo $full_html; //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            exit;
+        }
+
+        $pdf = self::create_dompdf();
+        $pdf->loadHtml( $full_html );
+        $pdf->addInfo( 'Creator', 'EME VZW Helper v' . EME_VZW_VERSION );
+        $pdf->render();
+
+        $filename = 'Statuten - ' . ( $v->name ?: 'document' ) . '.pdf';
+        if ( $dest === 'S' ) {
+            return $pdf->output();
+        }
+        $pdf->stream( sanitize_file_name( $filename ), [ 'Attachment' => $dest === 'D' ] );
+        exit;
+    }
+
     /**
      * Genereert een gecombineerde PDF met 3 exemplaren van Formulier I
      * gevolgd door 2 exemplaren van Formulier II, in één enkele PDF-output.

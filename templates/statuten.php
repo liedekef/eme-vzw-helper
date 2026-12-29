@@ -33,7 +33,9 @@ $open = function ( string $do, int $id = 0 ) {
                 <td><a href="<?php echo esc_url( $base . '&id=' . $row->id ); ?>"><?php echo esc_html( $row->name ); ?></a></td>
                 <td><?php echo $row->status === 'approved' ? 'Goedgekeurd' : 'Ontwerp'; ?></td>
                 <td><?php echo esc_html( mysql2date( 'd/m/Y H:i', $row->updated_at ) ); ?></td>
-                <td><?php if ( $can ) :
+                <td>
+                    <button type="button" class="button button-small vzw-statuten-pdf" data-id="<?php echo (int) $row->id; ?>" data-filename="<?php echo esc_attr( sanitize_file_name( $row->name ) ); ?>">PDF</button>
+                    <?php if ( $can ) :
                     $open( 'copy', $row->id ); ?><button class="button button-small">Kopieer</button></form>
                     <?php $open( 'delete', $row->id ); ?>
                         <button type="button" class="button button-small vzw-delete-statuten">Verwijder</button></form>
@@ -44,8 +46,12 @@ $open = function ( string $do, int $id = 0 ) {
     </table>
 
 <?php elseif ( $v->status === 'approved' ) : ?>
-    <p><a href="<?php echo esc_url( $base ); ?>">&larr; Alle statuten</a> | Goedgekeurd, alleen-lezen. Kopieer deze statuten om ze te wijzigen.</p>
+    <p><a href="<?php echo esc_url( $base ); ?>">&larr; Alle statuten</a> | Goedgekeurd, alleen-lezen. Kopieer deze statuten om ze te wijzigen.
+        <button type="button" class="button button-small vzw-statuten-pdf" data-id="<?php echo (int) $v->id; ?>" data-filename="<?php echo esc_attr( sanitize_file_name( $v->name ) ); ?>">PDF</button></p>
     <div class="card" style="max-width:none;white-space:pre-wrap"><?php echo esc_html( $v->final_text ); ?></div>
+    <p>
+    <button type="button" class="button vzw-statuten-pdf" data-id="<?php echo (int) $v->id; ?>" data-filename="<?php echo esc_attr( sanitize_file_name( $v->name ) ); ?>">PDF</button>
+    </p>
 
 <?php else :
     $all     = Statuten::build( $v );
@@ -67,10 +73,13 @@ $open = function ( string $do, int $id = 0 ) {
 
     <?php if ( ! isset( $def[ $tab ] ) ) : ?>
         <div class="card" style="max-width:none;white-space:pre-wrap"><?php echo esc_html( Statuten::full_text( $v ) ); ?></div>
+        <p>
         <?php if ( $can ) : $open( 'approve', $v->id ); ?>
-            <p><label><input type="checkbox" required> Goedgekeurd door de algemene vergadering (daarna niet meer wijzigbaar)</label>
-            <button class="button">Vastleggen</button></p></form>
+            <label><input type="checkbox" required> Goedgekeurd door de algemene vergadering (daarna niet meer wijzigbaar)</label>
+            <button class="button">Vastleggen</button></form>
         <?php endif; ?>
+            <button type="button" class="button vzw-statuten-pdf" data-id="<?php echo (int) $v->id; ?>" data-filename="<?php echo esc_attr( sanitize_file_name( $v->name ) ); ?>">PDF</button>
+        </p>
 
     <?php else : $open( 'save', $v->id ); ?>
         <fieldset <?php disabled( ! $can ); ?>>

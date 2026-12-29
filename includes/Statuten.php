@@ -10,6 +10,7 @@ class Statuten {
     public static function init(): void {
         add_action( 'admin_post_emevzw_statuten', [ __CLASS__, 'handle' ] );
         add_action( 'wp_ajax_emevzw_statuten_article', [ __CLASS__, 'ajax_article' ] );
+        add_action( 'wp_ajax_eme_vzw_download_statuten_pdf', [ __CLASS__, 'ajax_download_pdf' ] );
     }
 
     public static function definition(): array {
@@ -202,6 +203,26 @@ class Statuten {
             ] );
         }
         wp_send_json_success( [ 'active' => false ] );
+    }
+
+    public static function ajax_download_pdf(): void {
+        check_ajax_referer( 'eme_vzw_nonce', 'nonce' );
+        Capabilities::require_view_ajax( 'statuten' );
+
+        $id = absint( $_GET['id'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        if ( $id <= 0 ) {
+            wp_die( esc_html__( 'Ongeldige statuten-ID.', 'eme-vzw-helper' ), 400 );
+        }
+
+        try {
+            PdfGenerator::generate_statuten( $id, 'I' );
+            exit;
+        } catch ( \Throwable $e ) {
+            if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+                error_log( 'EME VZW Statuten PDF Error: ' . $e->getMessage() ); //phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            }
+            wp_die( esc_html__( 'Fout bij genereren statuten: ', 'eme-vzw-helper' ) . esc_html( $e->getMessage() ) );
+        }
     }
 
     private static function save_chapter( object $v, string $chapter, array $post ): void {
