@@ -18,7 +18,7 @@ $open = function ( string $do, int $id = 0 ) {
 };
 ?>
 <div class="wrap">
-<h1><?php esc_html_e( 'Statuten', 'eme-vzw-helper' ); ?></h1>
+<h1><?php esc_html_e( 'Statutenbouwer', 'eme-vzw-helper' ); ?></h1>
 
 <?php if ( ! $v ) : ?>
     <?php if ( $can ) : $open( 'new' ); ?>

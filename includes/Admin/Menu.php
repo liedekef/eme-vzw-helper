@@ -26,7 +26,7 @@ class Menu {
             [ 'emevzwhelper-checklist',    __( 'Compliance Checklist', 'eme-vzw-helper' ),  'checklist',    [ __CLASS__, 'page_checklist' ] ],
             [ 'emevzwhelper-publications', __( 'Publicaties', 'eme-vzw-helper' ),           'publications', [ __CLASS__, 'page_publications' ] ],
             [ 'emevzwhelper-board',        __( 'Bestuur', 'eme-vzw-helper' ),               'board',        [ __CLASS__, 'page_board' ] ],
-            [ 'emevzwhelper-statuten',     __( 'Statuten', 'eme-vzw-helper' ),              'statuten',     [ __CLASS__, 'page_statuten' ] ],
+            [ 'emevzwhelper-statuten',     __( 'Statutenbouwer', 'eme-vzw-helper' ),        'statuten',     [ __CLASS__, 'page_statuten' ] ],
             [ 'emevzwhelper-config',       __( 'Instellingen', 'eme-vzw-helper' ),          'settings',     [ __CLASS__, 'page_config' ] ],
         ];
         foreach ( $subpages as [ $slug, $title, $page_key, $callback ] ) {
