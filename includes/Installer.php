@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'emevzw_db_version';
-    const DB_VERSION        = '15';
+    const DB_VERSION        = '17';
 
     /**
      * Activation hook. WordPress calls it once, also for a network activation
@@ -172,14 +172,6 @@ class Installer {
                 $role->remove_cap( 'emevzw_manage_volunteers' );
             }
         }
-        // v15: ID-kaart vervaldatum per bestuurder.
-        if ( $current_version < 15 ) {
-            $table   = "{$wpdb->prefix}emevzw_board";
-            $columns = $wpdb->get_col( "DESCRIBE `$table`", 0 ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            if ( is_array( $columns ) && ! in_array( 'id_card_valid_until', $columns, true ) ) {
-                $wpdb->query( "ALTER TABLE `$table` ADD COLUMN id_card_valid_until DATE DEFAULT NULL AFTER end_date" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            }
-        }
 
         // v14: vrijwilligersinstellingen verhuisden naar eme-accounting. Ruim
         // de resterende vol_* keys op uit de helper settings.
@@ -193,6 +185,16 @@ class Installer {
                 update_option( 'emevzw_helper_settings', $settings );
             }
         }
+
+        // v15: ID-kaart vervaldatum per bestuurder.
+        if ( $current_version < 15 ) {
+            $table   = "{$wpdb->prefix}emevzw_board";
+            $columns = $wpdb->get_col( "DESCRIBE `$table`", 0 ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            if ( is_array( $columns ) && ! in_array( 'id_card_valid_until', $columns, true ) ) {
+                $wpdb->query( "ALTER TABLE `$table` ADD COLUMN id_card_valid_until DATE DEFAULT NULL AFTER end_date" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
+        }
+
     }
 
     public static function deactivate( bool $network_deactivating = false ): void {
@@ -296,6 +298,20 @@ class Installer {
             KEY idx_year (fiscal_year)
         ) $charset;" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
+        // ── Statutenvarianten ───────────────────────────────────────────
+        $wpdb->query( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}emevzw_statuten (
+            id              INT UNSIGNED    NOT NULL AUTO_INCREMENT,
+            name            VARCHAR(200)    NOT NULL DEFAULT '',
+            status          ENUM('draft','approved') NOT NULL DEFAULT 'draft',
+            def_version     SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+            answers         MEDIUMTEXT,
+            overrides       MEDIUMTEXT,
+            custom          MEDIUMTEXT,
+            final_text      MEDIUMTEXT,
+            updated_at      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id)
+        ) $charset;" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
         // ── Publication log (formulier 1, 2, statutenwijziging) ──────────
         $wpdb->query( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}emevzw_publications (
             id              INT UNSIGNED    NOT NULL AUTO_INCREMENT,
@@ -334,7 +350,7 @@ class Installer {
 
     private static function drop_tables(): void {
         global $wpdb;
-        foreach ( [ 'emevzw_pub_board','emevzw_publications','emevzw_checks','emevzw_board' ] as $t ) {
+        foreach ( [ 'emevzw_statuten','emevzw_pub_board','emevzw_publications','emevzw_checks','emevzw_board' ] as $t ) {
             $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$t}" ); // phpcs:ignore
         }
     }

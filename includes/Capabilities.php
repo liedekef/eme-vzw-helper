@@ -10,6 +10,7 @@ class Capabilities {
         'checklist'    => 'Compliance checklist',
         'publications' => 'Publicaties',
         'board'        => 'Bestuur',
+        'statuten'     => 'Statuten',
         'settings'     => 'Instellingen',
     ];
 
@@ -27,6 +28,7 @@ class Capabilities {
                 'checklist'    => 'view',
                 'publications' => 'view',
                 'board'        => 'view',
+                'statuten'     => 'view',
                 'settings'     => 'none',
             ],
         ],
@@ -38,6 +40,7 @@ class Capabilities {
                 'checklist'    => 'manage',
                 'publications' => 'manage',
                 'board'        => 'manage',
+                'statuten'     => 'manage',
                 'settings'     => 'manage',
             ],
         ],

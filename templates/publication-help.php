@@ -11,10 +11,10 @@ $config         = EMEVzw\Config::get();
 $pub            = $pub_id ? EMEVzw\Publications::get( $pub_id ) : null;
 if ($pub) {
     $has_board      = ! empty( EMEVzw\Publications::get_board_changes( $pub_id ));
-    $has_statutes   = ! empty( trim( $pub->statute_text ?? '' ) );
+    $has_statuten   = ! empty( trim( $pub->statute_text ?? '' ) );
 } else {
     $has_board      = true;
-    $has_statutes   = true;
+    $has_statuten   = true;
 }
 $vzw_nr         = $config->vzw_number ?? '';
 $court_name     = $config->court ?? 'Griffie Ondernemingsrechtbank';
@@ -33,7 +33,7 @@ $court_address  = $config->court_address ?? '';
                 </div>
                 <p class="vzw-howto-note">⚠️ <?php esc_html_e( 'Print de volgende documenten', 'eme-vzw-helper' ); ?> <strong><?php esc_html_e( 'NIET recto-verso', 'eme-vzw-helper' ); ?></strong>.</p>
                 <ul class="vzw-howto-list">
-                    <?php if ( $has_board || $has_statutes): ?>
+                    <?php if ( $has_board || $has_statuten): ?>
                     <li>
                         <span class="vzw-howto-doc">📄 <?php esc_html_e( 'Formulier I & II (PDF), gebruik de voorziene knop. Indien geen bestuurswijziging, zal Formulier II niet aangemaakt worden (geen KBO wijziging nodig).', 'eme-vzw-helper' ); ?></span>
                         <span class="vzw-howto-copies"><?php esc_html_e( '3 ex. Form. I + 2 ex. Form. II — al samengebundeld in de gegenereerde PDF', 'eme-vzw-helper' ); ?></span>
@@ -69,7 +69,7 @@ $court_address  = $config->court_address ?? '';
                         <span class="vzw-howto-doc">✅ <?php esc_html_e( 'Geen Verklaring op eer bestuursverbod aangezien er geen wijzigingen zijn.', 'eme-vzw-helper' ); ?></span>
                     </li>
                     <?php endif; ?>
-                    <?php if ( $has_statutes ): ?>
+                    <?php if ( $has_statuten ): ?>
                     <li>
                         <span class="vzw-howto-doc">📜 <?php esc_html_e( 'Gecoördineerde statuten', 'eme-vzw-helper' ); ?></span>
                         <span class="vzw-howto-copies"><?php esc_html_e( 'Volledige statutentekst met alle wijzigingen verwerkt.', 'eme-vzw-helper' ); ?></span>
@@ -85,7 +85,7 @@ $court_address  = $config->court_address ?? '';
                     <?php esc_html_e( 'Alle exemplaren ondertekenen', 'eme-vzw-helper' ); ?>
                 </div>
                 <ul class="vzw-howto-list">
-                    <?php if ( $has_board || $has_statutes): ?>
+                    <?php if ( $has_board || $has_statuten): ?>
                     <li><strong><?php esc_html_e( 'Form. I – Luik B', 'eme-vzw-helper' ); ?></strong> <?php esc_html_e( '(3 ex.): op de achterzijde van de laatste pagina: naam + handtekening van de vertegenwoordiger(s).', 'eme-vzw-helper' ); ?></li>
                     <li><strong><?php esc_html_e( 'Form. I – Luik C', 'eme-vzw-helper' ); ?></strong> <?php esc_html_e( '(3 ex.): op de voorzijde onder de gedrukte naam: handtekening.', 'eme-vzw-helper' ); ?></li>
                     <li><strong><?php esc_html_e( 'Formulier II niet ondertekenen', 'eme-vzw-helper' ); ?></strong></li>
@@ -95,7 +95,7 @@ $court_address  = $config->court_address ?? '';
                     <?php if ( $has_board ): ?>
                     <li><strong><?php esc_html_e( 'Verklaring bestuursverbod', 'eme-vzw-helper' ); ?></strong> <?php esc_html_e( ': onderaan naam, hoedanigheid en handtekening van de vertegenwoordiger(s).', 'eme-vzw-helper' ); ?></li>
                     <?php endif; ?>
-                    <?php if ( $has_statutes ): ?>
+                    <?php if ( $has_statuten ): ?>
                     <li><strong><?php esc_html_e( 'Gecoördineerde statuten', 'eme-vzw-helper' ); ?></strong> <?php esc_html_e( ': op de laatste pagina naam + handtekening van de vertegenwoordiger(s).', 'eme-vzw-helper' ); ?></li>
                     <?php endif; ?>
                 </ul>
@@ -107,7 +107,7 @@ $court_address  = $config->court_address ?? '';
                     <span class="vzw-howto-num">3</span>
                     <?php esc_html_e( 'Betalen voor de publicatie', 'eme-vzw-helper' ); ?>
                 </div>
-                <?php if ( $has_board || $has_statutes): ?>
+                <?php if ( $has_board || $has_statuten): ?>
                 <p class="vzw-howto-note">⚠️ <?php esc_html_e( 'Rond 1 maart wijzigt het tarief jaarlijks. Wacht bij twijfel tot na 1 maart.', 'eme-vzw-helper' ); ?></p>
                 <table class="vzw-howto-bank">
                     <tr><td><?php esc_html_e( 'Bedrag', 'eme-vzw-helper' ); ?></td>
@@ -138,12 +138,12 @@ $court_address  = $config->court_address ?? '';
                 </div>
                 <p><?php esc_html_e( 'Controleer of je deze documenten hebt:', 'eme-vzw-helper' ); ?></p>
                 <ul class="vzw-howto-list">
-                    <?php if ( $has_board || $has_statutes): ?>
+                    <?php if ( $has_board || $has_statuten): ?>
                     <li><?php esc_html_e( 'Betalingsbewijs overschrijving', 'eme-vzw-helper' ); ?></li>
                     <li><?php esc_html_e( '3 exemplaren Formulier I', 'eme-vzw-helper' ); ?></li>
                     <li><?php esc_html_e( '2 exemplaren Formulier II', 'eme-vzw-helper' ); ?></li>
                     <?php endif; ?>
-                    <?php if ( $has_statutes ): ?><li><?php esc_html_e( 'Gecoördineerde statuten', 'eme-vzw-helper' ); ?></li><?php endif; ?>
+                    <?php if ( $has_statuten ): ?><li><?php esc_html_e( 'Gecoördineerde statuten', 'eme-vzw-helper' ); ?></li><?php endif; ?>
                     <li><?php esc_html_e( 'Verslag Algemene Vergadering', 'eme-vzw-helper' ); ?></li>
                     <li><?php esc_html_e( 'Staat van het vermogen', 'eme-vzw-helper' ); ?></li>
                     <li><?php esc_html_e( 'Staat van Ontvangsten en Uitgaven', 'eme-vzw-helper' ); ?></li>

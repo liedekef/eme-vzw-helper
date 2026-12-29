@@ -45,7 +45,7 @@ class Checklist {
                 'help'          => __( 'Micro-VZW\'s mogen enkelvoudige boekhouding voeren (KB 29/04/2019).', 'eme-vzw-helper' ),
                 'sub_questions' => [],
             ],
-            'statutes_wvv' => [
+            'statuten_wvv' => [
                 'label'         => __( 'De statuten zijn opgemaakt volgens de regels van het WVV.', 'eme-vzw-helper' ),
                 'weight'        => 3,
                 'group'         => 'general',
@@ -101,7 +101,7 @@ class Checklist {
                     [ 'label' => __( 'Is het nummer vermeld op alle officiële correspondentie?', 'eme-vzw-helper' ),          'type' => 'yesno' ],
                 ],
             ],
-            'statutes_no_derogation' => [
+            'statuten_no_derogation' => [
                 'label'         => __( 'De statuten wijken niet af van de standaard wettelijke voorwaarden.', 'eme-vzw-helper' ),
                 'weight'        => 3,
                 'group'         => 'general',
@@ -155,7 +155,7 @@ class Checklist {
                     [ 'label' => __( 'Zijn ontslagen bestuurders verwijderd uit de KBO?', 'eme-vzw-helper' ),                 'type' => 'yesno' ],
                 ],
             ],
-            'statutes_approved_av' => [
+            'statuten_approved_av' => [
                 'label'         => __( 'De nieuwe statuten werden goedgekeurd door de Algemene Vergadering.', 'eme-vzw-helper' ),
                 'weight'        => 3,
                 'group'         => 'current_year',

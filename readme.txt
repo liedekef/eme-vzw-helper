@@ -16,7 +16,7 @@ EME VZW Helper extends Events Made Easy with functionality for Belgian nonprofit
 
 * Compliance checklist with periodic reminders
 * Legal filings (Form 1 & 2, declaration of management ban)
-* Statutes amendment
+* Statutenwijziging
 * UBO management (Ultimate Beneficial Owners)
 * Management of board mandates
 

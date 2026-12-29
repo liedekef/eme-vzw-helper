@@ -37,12 +37,14 @@ class Assets {
             'ajaxUrl' => admin_url( 'admin-ajax.php' ),
             'i18n'    => [
             'confirm_delete_pub' => __( 'Publicatie verwijderen?', 'eme-vzw-helper' ),
+            'confirm_delete_statuten' => __( 'Deze statuten definitief verwijderen? Dit kan niet ongedaan worden gemaakt.', 'eme-vzw-helper' ),
             'confirm_delete'     => __( 'Bestuurder deactiveren? Je kan dit ongedaan maken via "Heractiveer".', 'eme-vzw-helper' ),
             'confirm_delete_attachment' => __( 'Deze bijlage verwijderen?', 'eme-vzw-helper' ),
                 'confirm_reactivate' => __( 'Bestuurder terug activeren?', 'eme-vzw-helper' ),
                 'confirm_purge'      => __( 'Bestuurder DEFINITIEF verwijderen? Dit kan niet ongedaan worden gemaakt.', 'eme-vzw-helper' ),
                 'purge'              => __( 'Definitief verwijderen', 'eme-vzw-helper' ),
                 'cancel'             => __( 'Annuleren', 'eme-vzw-helper' ),
+                'delete'             => __( 'Verwijderen', 'eme-vzw-helper' ),
                 'currency'           => $config->currency,
                 'save'           => __( 'Opslaan', 'eme-vzw-helper' ),
                 'saving'         => __( 'Opslaan…', 'eme-vzw-helper' ),
@@ -58,6 +60,8 @@ class Assets {
                 'link_select'    => __( 'Kies eerst minstens één EME-persoon.', 'eme-vzw-helper' ),
                 'link_saved'     => __( '%d koppeling(en) bewaard.', 'eme-vzw-helper' ),
                 'sync_done'      => __( '%d bestuurders staan nu in de EME-groep.', 'eme-vzw-helper' ),
+                'statuten_unsaved_title' => __( 'Niet-opgeslagen wijzigingen', 'eme-vzw-helper' ),
+                'statuten_unsaved'       => __( 'Er zijn niet-opgeslagen wijzigingen. Wil je deze eerst opslaan?', 'eme-vzw-helper' ),
             ],
         ] );
     }
