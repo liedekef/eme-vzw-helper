@@ -31,38 +31,53 @@ class Assets {
             }
         }
         wp_enqueue_style( 'eme-vzw-helper', EME_VZW_URL . 'assets/css/admin.css', [], EME_VZW_VERSION );
-        wp_enqueue_script( 'eme-vzw-helper', EME_VZW_URL . 'assets/js/admin.js', [ 'emevzw-ftable' ], EME_VZW_VERSION, true );
-        wp_localize_script( 'eme-vzw-helper', 'emeVzw', [
-            'nonce'   => wp_create_nonce( 'eme_vzw_nonce' ),
-            'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-            'i18n'    => [
+        $i18n = [
             'confirm_delete_pub' => __( 'Publicatie verwijderen?', 'eme-vzw-helper' ),
-            'confirm_delete_statuten' => __( 'Deze statuten definitief verwijderen? Dit kan niet ongedaan worden gemaakt.', 'eme-vzw-helper' ),
             'confirm_delete'     => __( 'Bestuurder deactiveren? Je kan dit ongedaan maken via "Heractiveer".', 'eme-vzw-helper' ),
             'confirm_delete_attachment' => __( 'Deze bijlage verwijderen?', 'eme-vzw-helper' ),
-                'confirm_reactivate' => __( 'Bestuurder terug activeren?', 'eme-vzw-helper' ),
-                'confirm_purge'      => __( 'Bestuurder DEFINITIEF verwijderen? Dit kan niet ongedaan worden gemaakt.', 'eme-vzw-helper' ),
-                'purge'              => __( 'Definitief verwijderen', 'eme-vzw-helper' ),
-                'cancel'             => __( 'Annuleren', 'eme-vzw-helper' ),
-                'delete'             => __( 'Verwijderen', 'eme-vzw-helper' ),
-                'currency'           => $config->currency,
-                'save'           => __( 'Opslaan', 'eme-vzw-helper' ),
-                'saving'         => __( 'Opslaan…', 'eme-vzw-helper' ),
-                'saved'          => __( 'Opgeslagen', 'eme-vzw-helper' ),
-                'pleasewait'     => __( 'Wachten aub', 'eme-vzw-helper' ),
-                'emeadminnonce'  => wp_create_nonce( 'eme_admin' ),
-                'link_search'    => __( 'Zoeken naar EME-koppelingen…', 'eme-vzw-helper' ),
-                'all_members_linked' => __( 'Alle bestuurders reeds gekoppeld.', 'eme-vzw-helper' ),
-                'link_none'      => __( 'Geen kandidaatkoppelingen gevonden.', 'eme-vzw-helper' ),
-                'link_board'     => __( 'Bestuurder', 'eme-vzw-helper' ),
-                'link_candidate' => __( 'EME-persoon', 'eme-vzw-helper' ),
-                'link_confirm'   => __( 'Bevestig koppelingen', 'eme-vzw-helper' ),
-                'link_select'    => __( 'Kies eerst minstens één EME-persoon.', 'eme-vzw-helper' ),
-                'link_saved'     => __( '%d koppeling(en) bewaard.', 'eme-vzw-helper' ),
-                'sync_done'      => __( '%d bestuurders staan nu in de EME-groep.', 'eme-vzw-helper' ),
-                'statuten_unsaved_title' => __( 'Niet-opgeslagen wijzigingen', 'eme-vzw-helper' ),
-                'statuten_unsaved'       => __( 'Er zijn niet-opgeslagen wijzigingen. Wil je deze eerst opslaan?', 'eme-vzw-helper' ),
-            ],
-        ] );
+            'confirm_reactivate' => __( 'Bestuurder terug activeren?', 'eme-vzw-helper' ),
+            'confirm_purge'      => __( 'Bestuurder DEFINITIEF verwijderen? Dit kan niet ongedaan worden gemaakt.', 'eme-vzw-helper' ),
+            'purge'              => __( 'Definitief verwijderen', 'eme-vzw-helper' ),
+            'cancel'             => __( 'Annuleren', 'eme-vzw-helper' ),
+            'delete'             => __( 'Verwijderen', 'eme-vzw-helper' ),
+            'currency'           => $config->currency,
+            'save'               => __( 'Opslaan', 'eme-vzw-helper' ),
+            'saving'             => __( 'Opslaan…', 'eme-vzw-helper' ),
+            'saved'              => __( 'Opgeslagen', 'eme-vzw-helper' ),
+            'pleasewait'         => __( 'Wachten aub', 'eme-vzw-helper' ),
+            'emeadminnonce'      => wp_create_nonce( 'eme_admin' ),
+            'link_search'        => __( 'Zoeken naar EME-koppelingen…', 'eme-vzw-helper' ),
+            'all_members_linked' => __( 'Alle bestuurders reeds gekoppeld.', 'eme-vzw-helper' ),
+            'link_none'          => __( 'Geen kandidaatkoppelingen gevonden.', 'eme-vzw-helper' ),
+            'link_board'         => __( 'Bestuurder', 'eme-vzw-helper' ),
+            'link_candidate'     => __( 'EME-persoon', 'eme-vzw-helper' ),
+            'link_confirm'       => __( 'Bevestig koppelingen', 'eme-vzw-helper' ),
+            'link_select'        => __( 'Kies eerst minstens één EME-persoon.', 'eme-vzw-helper' ),
+            'link_saved'         => __( '%d koppeling(en) bewaard.', 'eme-vzw-helper' ),
+            'sync_done'          => __( '%d bestuurders staan nu in de EME-groep.', 'eme-vzw-helper' ),
+        ];
+        if ( strpos( $hook, 'emevzwhelper-statuten' ) !== false ) {
+            wp_enqueue_script( 'eme-vzw-helper-statuten', EME_VZW_URL . 'assets/js/statuten.js', [], EME_VZW_VERSION, true );
+            wp_localize_script( 'eme-vzw-helper-statuten', 'emeVzwStatuten', [
+                'nonce'   => wp_create_nonce( 'eme_vzw_nonce' ),
+                'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+                'i18n'    => [
+                    'save'                    => __( 'Opslaan', 'eme-vzw-helper' ),
+                    'pleasewait'              => __( 'Wachten aub', 'eme-vzw-helper' ),
+                    'cancel'                  => __( 'Annuleren', 'eme-vzw-helper' ),
+                    'delete'                  => __( 'Verwijderen', 'eme-vzw-helper' ),
+                    'confirm_delete_statuten' => __( 'Deze statuten definitief verwijderen? Dit kan niet ongedaan worden gemaakt.', 'eme-vzw-helper' ),
+                    'statuten_unsaved_title'  => __( 'Niet-opgeslagen wijzigingen', 'eme-vzw-helper' ),
+                    'statuten_unsaved'        => __( 'Er zijn niet-opgeslagen wijzigingen. Wil je deze eerst opslaan?', 'eme-vzw-helper' ),
+                ],
+            ] );
+        } else {
+            wp_enqueue_script( 'eme-vzw-helper', EME_VZW_URL . 'assets/js/admin.js', [ 'emevzw-ftable' ], EME_VZW_VERSION, true );
+            wp_localize_script( 'eme-vzw-helper', 'emeVzw', [
+                'nonce'   => wp_create_nonce( 'eme_vzw_nonce' ),
+                'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+                'i18n'    => $i18n,
+            ] );
+        }
     }
 }

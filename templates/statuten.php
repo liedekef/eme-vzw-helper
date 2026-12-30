@@ -58,6 +58,23 @@ $open = function ( string $do, int $id = 0 ) {
     $answers = Statuten::answers( $v->answers );
     $list    = $all[ $tab ] ?? [];
     $items   = array_column( $list, null, 'key' );
+    $matches = function ( array $field ) use ( $answers ): bool {
+        if ( empty( $field['show_if'] ) ) return true;
+        foreach ( $field['show_if'] as $key => $rule ) {
+            $val = (string) ( $answers[ $key ] ?? '' );
+            if ( is_array( $rule ) ) {
+                $op  = $rule[0] ?? 'eq';
+                $rhs = $rule[1] ?? '';
+                if ( $op === 'gt' && ! ( (float) $val > (float) $rhs ) ) return false;
+                if ( $op === 'gte' && ! ( (float) $val >= (float) $rhs ) ) return false;
+                if ( $op === 'ne' && $val === (string) $rhs ) return false;
+                if ( $op === 'in' && ! in_array( $val, array_map( 'strval', (array) $rhs ), true ) ) return false;
+            } elseif ( $val !== (string) $rule ) {
+                return false;
+            }
+        }
+        return true;
+    };
     ?>
     <p><a href="<?php echo esc_url( $base ); ?>">&larr; Alle statuten</a></p>
     <?php if ( isset( $_GET['saved'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification ?>
@@ -108,8 +125,8 @@ $open = function ( string $do, int $id = 0 ) {
                         <div class="dialog-footer"><button type="button" command="close" commandfor="<?php echo esc_attr( $help_id ); ?>" data-eme-help-close><?php esc_html_e( 'Sluiten', 'eme-vzw-helper' ); ?></button></div>
                     </dialog>
                 <?php endif; ?>
-                <?php foreach ( $q['fields'] as $key => $f ) : $n = "a[$key]"; $val = $answers[ $key ]; ?>
-                    <p><label><strong><?php echo esc_html( $f['label'] ); ?></strong><br>
+                <?php foreach ( $q['fields'] as $key => $f ) : $n = "a[$key]"; $val = $answers[ $key ]; $visible = $matches( $f ); ?>
+                    <p<?php echo ! empty( $f['show_if'] ) ? ' data-show-if="' . esc_attr( wp_json_encode( $f['show_if'] ) ) . '"' : ''; ?><?php echo $visible ? '' : ' hidden style="display:none"'; ?>><label><strong><?php echo esc_html( $f['label'] ); ?></strong><br>
                     <?php if ( $f['type'] === 'textarea' ) : ?>
                         <textarea name="<?php echo esc_attr( $n ); ?>" rows="4" class="large-text" placeholder="<?php echo esc_attr( $f['placeholder'] ?? '' ); ?>"><?php echo esc_textarea( $val ); ?></textarea>
                     <?php elseif ( $f['type'] === 'select' ) : ?>
@@ -122,7 +139,11 @@ $open = function ( string $do, int $id = 0 ) {
                         <input type="<?php echo esc_attr( $f['type'] ); ?>" name="<?php echo esc_attr( $n ); ?>" value="<?php echo esc_attr( $val ); ?>" placeholder="<?php echo esc_attr( $f['placeholder'] ?? '' ); ?>"
                             <?php echo isset( $f['min'] ) ? 'min="' . (int) $f['min'] . '"' : 'class="regular-text"'; ?>>
                     <?php endif; ?>
-                    </label></p>
+                    </label>
+                    <?php if ( ! empty( $f['example'] ) && in_array( $f['type'], [ 'text', 'textarea' ], true ) ) : ?>
+                        <button type="button" class="button button-small vzw-use-example" data-target="<?php echo esc_attr( $n ); ?>" data-example="<?php echo esc_attr( wp_json_encode( $f['example'] ) ); ?>"><?php esc_html_e( 'Voorbeeld invullen', 'eme-vzw-helper' ); ?></button>
+                    <?php endif; ?>
+                    </p>
                 <?php endforeach; ?>
 
                 <?php foreach ( $q['articles'] as $key => $art ) :

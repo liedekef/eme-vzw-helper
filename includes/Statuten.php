@@ -5,7 +5,7 @@ namespace EMEVzw;
 defined( 'ABSPATH' ) || exit;
 
 class Statuten {
-    const DEF_VERSION = 2;
+    const DEF_VERSION = 3;
 
     public static function init(): void {
         add_action( 'admin_post_emevzw_statuten', [ __CLASS__, 'handle' ] );

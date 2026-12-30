@@ -503,3 +503,6 @@ dialog.vzw-howto-dialog h4 {
 .vzw-help-dialog .dialog-footer button.vzw-btn-cancel:hover { background: #f0f0f1; }
 .vzw-help-dialog .dialog-footer button.vzw-btn-danger { background: #d63638; }
 .vzw-help-dialog .dialog-footer button.vzw-btn-danger:hover { background: #b32d2e; }
+
+/* ── Statuten: voorbeeld invullen ───────────────────────────────────── */
+.vzw-use-example { margin: 4px 0 0 6px; }

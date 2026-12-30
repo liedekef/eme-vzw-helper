@@ -66,7 +66,7 @@ $definition = [
         'title'      => 'Werkende leden en toegetreden leden',
         'paragraphs' => [
             '<strong>Werkende leden:</strong> Deze groep wordt ook wel de “gewone leden”, “vaste leden” of “effectieve leden” genoemd. De officiële benaming in de nieuwe wetgeving is gewoon “leden”. Deze groep heeft stemrecht in de algemene vergadering. Het zijn deze leden die moeten bijgehouden worden in het ledenregister. De rechten en plichten van de leden worden enerzijds bepaald door de statuten van de vzw en anderzijds de wetgeving. Het zijn tevens ook de statuten die bepalen wie een werkend lid kan worden van de vzw. Indien er in de statuten niets specifiek geschreven staat, dan heeft het bestuursorgaan zelf de vrijheid om de leden te benoemen.',
-            '<strong>Toegetreden leden:</strong> Dit zijn leden die zich bij de vzw hebben aangesloten met de bedoeling actief deel te nemen aan wat de vereniging organiseert of aanbiedt. In dit geval zijn de toegetreden leden van een voetbalclub, bijvoorbeeld de spelers die komen spelen in de club. Het is mogelijk dat deze leden wel lidgeld betalen. De toegetreden leden hebben GEEN stemrecht in de algemene vergadering. Hun rechten en plichten kunnen worden geregeld in de statuten van de vzw.',
+            '<strong>Toegetreden leden:</strong> Dit zijn leden die zich bij de vzw hebben aangesloten met de bedoeling actief deel te nemen aan wat de vereniging organiseert of aanbiedt. In dit geval zijn de toegetreden leden van een voetbalclub, bijvoorbeeld de spelers die komen spelen in de club. Het is mogelijk dat deze leden wel lidgeld betalen. De toegetreden leden hebben GEEN stemrecht in de algemene vergadering en moeten niet in het ledenregister worden opgenomen. Hun rechten en plichten moeten uitsluitend in de statuten worden bepaald (art. 9:3 §2 WVV); een intern reglement volstaat daarvoor niet.',
         ],
     ] ),
     $Q( 'Hoeveel leden telt de vzw?', [ 'min_members' => $N( 'Minimum aantal leden', 2, 3 ) ], [
@@ -123,26 +123,110 @@ $definition = [
 
 'toegetreden' => [ 'title' => 'Toegetreden leden', 'questions' => [
     $Q( 'Hoe kan je toegetreden lid worden van de vzw?', [
-        't_conditions' => $L( 'Voorwaarden (één per lijn)' ),
-        't_apply'      => $S( 'Aanvraag', [ 'schriftelijk' => 'Schriftelijk', 'mondeling of schriftelijk' => 'Mondeling of schriftelijk' ] ),
-        't_motivate'   => $S( 'Weigering motiveren', $yn, 'no' ),
-        't_reapply'    => $N( 'Nieuwe aanvraag na (maanden, 0 = meteen)', 0, 12 ),
-    ], [ 't_toetreding' => $A( 'Toetreding van toegetreden leden', fn( $a ) => $a['associates'] !== 'yes' ? '' : $par(
-        "Wie toegetreden lid wil worden, dient {$a['t_apply']} een aanvraag in bij het bestuursorgaan, dat over de aanvaarding beslist. " . ( $a['t_motivate'] === 'yes' ? 'Een weigering wordt gemotiveerd.' : 'Deze beslissing moet niet gemotiveerd worden.' ),
-        $list( 'De voorwaarden zijn:', $a['t_conditions'] ),
-        $a['t_reapply'] > 0 ? "Na een weigering kan een nieuwe aanvraag pas na {$a['t_reapply']} maanden worden ingediend." : '' ) ) ] ),
-    $Q( 'Wat zijn de rechten van de toegetreden leden?', [ 't_rights' => $L( 'Rechten en plichten (één per lijn)' ) ], [
+        't_who'          => $S( 'Wie kan toegetreden lid worden', [ 'natural' => 'Enkel natuurlijke personen', 'legal' => 'Enkel rechtspersonen', 'both' => 'Natuurlijke en rechtspersonen' ], 'both' ),
+        't_admission'    => $S( 'Wijze van toetreding', [ 'application' => 'Na aanvraag en beslissing bestuursorgaan', 'automatic' => 'Automatisch door inschrijving en betaling' ], 'application' ),
+        't_registration' => $S( 'Inschrijving', [ 'website' => 'Via de website', 'email' => 'Per e-mail', 'written' => 'Schriftelijk' ], 'website' ) + [ 'show_if' => [ 't_admission' => 'automatic' ] ],
+        't_apply'        => $S( 'Aanvraag', [ 'schriftelijk' => 'Schriftelijk', 'mondeling of schriftelijk' => 'Mondeling of schriftelijk' ] ) + [ 'show_if' => [ 't_admission' => 'application' ] ],
+        't_motivate'     => $S( 'Weigering motiveren', $yn, 'no' ) + [ 'show_if' => [ 't_admission' => 'application' ] ],
+        't_reapply'      => $N( 'Nieuwe aanvraag na (maanden, 0 = meteen)', 0, 12 ) + [ 'show_if' => [ 't_admission' => 'application' ] ],
+        't_conditions'   => $L( 'Voorwaarden (één per lijn, optioneel)' ),
+    ], [ 't_toetreding' => $A( 'Toetreding van toegetreden leden', function ( $a ) use ( $par, $list ) {
+        if ( $a['associates'] !== 'yes' ) return '';
+        $who   = [ 'natural' => 'Enkel natuurlijke personen kunnen toegetreden lid worden.', 'legal' => 'Enkel rechtspersonen kunnen toegetreden lid worden.', 'both' => 'Natuurlijke personen en rechtspersonen kunnen toegetreden lid worden.' ][ $a['t_who'] ?? 'both' ];
+        $rules = ( $a['t_rules'] ?? 'yes' ) === 'yes' ? ' en het intern huishoudelijk reglement' : '';
+        if ( ( $a['t_admission'] ?? 'application' ) === 'automatic' ) {
+            $how     = [ 'website' => 'via de website van de vereniging', 'email' => 'per e-mail', 'written' => 'schriftelijk' ][ $a['t_registration'] ?? 'website' ];
+            $has_fee = $a['t_once_fee'] > 0 || $a['t_fee'] > 0;
+            return $par(
+                $who,
+                $has_fee
+                    ? "Toetreding gebeurt automatisch door inschrijving {$how} en betaling van de bijdrage. Het toegetreden lidmaatschap vangt aan op de datum waarop de vereniging de betaling ontvangt."
+                    : "Toetreding gebeurt automatisch door inschrijving {$how}. Het toegetreden lidmaatschap vangt aan op de datum van inschrijving.",
+                $list( 'De voorwaarden zijn:', $a['t_conditions'] ),
+                "Door toe te treden aanvaardt het toegetreden lid deze statuten{$rules}."
+            );
+        }
+        return $par(
+            $who,
+            "Wie toegetreden lid wil worden, dient {$a['t_apply']} een aanvraag in bij het bestuursorgaan, dat over de aanvaarding beslist. " . ( $a['t_motivate'] === 'yes' ? 'Een weigering wordt gemotiveerd.' : 'Deze beslissing moet niet gemotiveerd worden.' ),
+            $list( 'De voorwaarden zijn:', $a['t_conditions'] ),
+            "Door toe te treden aanvaardt het toegetreden lid deze statuten{$rules}.",
+            $a['t_reapply'] > 0 ? "Na een weigering kan een nieuwe aanvraag pas na {$a['t_reapply']} maanden worden ingediend." : ''
+        );
+    } ) ], [
+        'title'      => 'Toegetreden leden en het WVV',
+        'paragraphs' => [
+            'De statuten bepalen onder welke voorwaarden iemand toegetreden lid is en welke rechten en plichten hij heeft. Die rechten en plichten moeten uitsluitend in de statuten staan (art. 9:3 §2 WVV); een intern reglement volstaat daarvoor niet.',
+            'Toegetreden leden hebben geen stemrecht, maken geen deel uit van de algemene vergadering en hoeven niet in het ledenregister te worden opgenomen.',
+            'Automatische toetreding via inschrijving en betaling is toegelaten: de statuten kunnen de toetredingsvoorwaarden en -formaliteiten zelf bepalen, zonder beslissing van het bestuursorgaan.',
+            'Een termijn van bijvoorbeeld 12 maanden die van rechtswege eindigt en enkel door betaling wordt verlengd, moet in de statuten staan.',
+        ],
+    ] ),
+    $Q( 'Wat zijn de rechten en plichten van de toegetreden leden?', [
+        't_rules'  => $S( 'Naleving intern huishoudelijk reglement verplicht', $yn, 'yes' ),
+        't_rights' => $L( 'Aanvullende rechten en plichten (één per lijn)' ),
+    ], [
         't_rechten' => $A( 'Rechten en plichten van toegetreden leden', fn( $a ) => $a['associates'] !== 'yes' ? '' : $par(
-            'Toegetreden leden hebben geen stemrecht en hebben enkel de rechten en plichten die in deze statuten zijn omschreven.',
+            'Toegetreden leden hebben geen stemrecht en hebben uitsluitend de rechten en plichten die in deze statuten zijn bepaald.',
+            ( $a['t_rules'] ?? 'yes' ) === 'yes' ? 'De toegetreden leden zijn verplicht de statuten en het intern huishoudelijk reglement na te leven. Het intern huishoudelijk reglement bevat de praktische regels over de organisatie van de activiteiten, het gebruik van de infrastructuur, de veiligheid en het gedrag van de leden.' : '',
             $list( 'Het gaat daarnaast om:', $a['t_rights'] ) ) ) ] ),
     $Q( 'Moet een toegetreden lid een bijdrage betalen?', [
         't_once_fee' => $N( 'Eenmalig, maximum euro (0 = geen)', 0, 0 ), 't_fee' => $N( 'Jaarlijks, maximum euro (0 = geen)', 0, 0 ),
         't_fee_by'   => $S( 'Bedrag bepaald door', array_reverse( $organ ) ),
-    ], [ 't_bijdrage' => $A( 'Bijdrage van toegetreden leden', fn( $a ) => $a['associates'] !== 'yes' ? '' : $fee( 'De toegetreden leden', $a['t_once_fee'], $a['t_fee'], $a['t_fee_by'] ) ) ] ),
-    $Q( 'Hoe eindigt het lidmaatschap van een toegetreden lid?', [ 't_auto_end' => $L( 'Automatisch einde in deze gevallen (één per lijn)' ) ], [
-        't_einde' => $A( 'Einde van het toegetreden lidmaatschap', fn( $a ) => $a['associates'] !== 'yes' ? '' : $par(
-            'Een toegetreden lid kan op elk moment uittreden per brief of e-mail aan het bestuursorgaan. Het bestuursorgaan kan het lidmaatschap op elk moment beëindigen. Het eindigt van rechtswege bij overlijden of ontbinding van het toegetreden lid.',
-            $list( 'Een toegetreden lid wordt geacht ontslag te nemen in de volgende gevallen:', $a['t_auto_end'] ) ) ) ] ),
+    ], [ 't_bijdrage' => $A( 'Bijdrage van toegetreden leden', fn( $a ) => $a['associates'] !== 'yes' ? '' : $par(
+        $fee( 'De toegetreden leden', $a['t_once_fee'], $a['t_fee'], $a['t_fee_by'] ),
+        ( $a['t_fee'] > 0 && $a['t_term'] > 0 ) ? "De bijdrage geldt per lidmaatschapsjaar van {$a['t_term']} maanden." : '' ) ) ] ),
+    $Q( 'Hoe eindigt het lidmaatschap van een toegetreden lid?', [
+        't_term'           => $N( 'Duur lidmaatschap in maanden (0 = onbepaalde duur)', 0, 0 ),
+        't_renewal'        => $S( 'Verlenging', [ 'payment' => 'Enkel na betaling van de volgende bijdrage', 'tacit' => 'Stilzwijgend, tenzij tijdig opgezegd' ], 'payment' ) + [ 'show_if' => [ 't_term' => [ 'gt', 0 ] ] ],
+        't_renewal_notice' => $N( 'Opzegging voor stilzwijgende verlenging, maanden vooraf', 0, 1 ) + [ 'show_if' => [ 't_term' => [ 'gt', 0 ], 't_renewal' => 'tacit' ] ],
+        't_reminder'       => $N( 'Verwittiging vóór einde termijn, dagen vooraf (0 = geen)', 0, 30 ) + [ 'show_if' => [ 't_term' => [ 'gt', 0 ] ] ],
+        't_board_end'      => $S( 'Bestuursorgaan kan lidmaatschap beëindigen', [ 'breach' => 'Ja, bij niet-nakoming verplichtingen of verstoring werking', 'anytime' => 'Ja, op elk moment', 'no' => 'Nee' ], 'breach' ),
+        't_board_notice'   => $N( 'Opzegtermijn bij beëindiging door bestuur, dagen (0 = onmiddellijk)', 0, 0 ) + [ 'show_if' => [ 't_board_end' => 'breach' ] ],
+        't_auto_end'       => $L( 'Automatisch einde in deze gevallen (één per lijn, optioneel)' ),
+    ], [ 't_einde' => $A( 'Duur en einde van het toegetreden lidmaatschap', function ( $a ) use ( $par, $list ) {
+        if ( $a['associates'] !== 'yes' ) return '';
+        $p = [];
+        if ( $a['t_term'] > 0 ) {
+            $months = (int) $a['t_term'];
+            $p[]    = "Het lidmaatschap van een toegetreden lid wordt aangegaan voor een termijn van {$months} maanden. Het vangt aan op de datum van toetreding en eindigt van rechtswege op het einde van die termijn, zonder dat daarvoor een opzegging of een beslissing van het bestuursorgaan nodig is.";
+            if ( ( $a['t_renewal'] ?? 'payment' ) === 'tacit' ) {
+                $notice = (int) ( $a['t_renewal_notice'] ?? 1 );
+                $p[]    = "Het lidmaatschap wordt stilzwijgend verlengd met een nieuwe termijn van {$months} maanden, tenzij het lid of het bestuursorgaan minstens {$notice} " . ( $notice === 1 ? 'maand' : 'maanden' ) . ' vóór het einde van de termijn schriftelijk opzegt.';
+            } elseif ( $a['t_fee'] > 0 ) {
+                $p[] = 'Het lidmaatschap wordt na het einde van de termijn enkel verlengd indien het lid de bijdrage voor de volgende termijn betaalt. Bij laattijdige betaling vangt de nieuwe termijn aan op de datum waarop de vereniging de betaling ontvangt.';
+            } else {
+                $p[] = 'Het lidmaatschap wordt niet stilzwijgend verlengd. Voor een nieuwe termijn is een nieuwe toetreding nodig.';
+            }
+            if ( $a['t_reminder'] > 0 ) {
+                $days = (int) $a['t_reminder'];
+                $p[]  = "Het bestuursorgaan verwittigt het lid ten minste {$days} " . ( $days === 1 ? 'dag' : 'dagen' ) . ' vóór het einde van de termijn. Het uitblijven van die verwittiging verlengt het lidmaatschap niet.';
+            }
+        } else {
+            $p[] = 'Het lidmaatschap van een toegetreden lid is van onbepaalde duur.';
+        }
+        $p[] = 'Elk toegetreden lid kan op elk moment uittreden uit de vzw door zijn ontslag per brief of e-mail aan het bestuursorgaan bekend te maken. Betaalde bijdragen worden niet terugbetaald.';
+        if ( ( $a['t_board_end'] ?? 'breach' ) === 'breach' ) {
+            $notice      = (int) ( $a['t_board_notice'] ?? 0 );
+            $obligations = 'zijn verplichtingen uit deze statuten' . ( ( $a['t_rules'] ?? 'yes' ) === 'yes' ? ' of het intern huishoudelijk reglement' : '' );
+            $p[]         = "Het bestuursorgaan kan het lidmaatschap van een toegetreden lid beëindigen indien het lid {$obligations} niet nakomt, niet langer voldoet aan de voorwaarden om toegetreden lid te zijn, of het goede verloop van de activiteiten ernstig verstoort. De beslissing wordt schriftelijk en gemotiveerd meegedeeld" . ( $notice > 0 ? " en gaat in na een opzegtermijn van {$notice} " . ( $notice === 1 ? 'dag' : 'dagen' ) . '.' : ' en gaat onmiddellijk in.' );
+        } elseif ( ( $a['t_board_end'] ?? 'breach' ) === 'anytime' ) {
+            $p[] = 'Het bestuursorgaan kan het lidmaatschap van een toegetreden lid op elk moment beëindigen.';
+        }
+        $p[]   = $list( 'Een toegetreden lid wordt geacht ontslag te nemen in de volgende gevallen:', $a['t_auto_end'] );
+        $death = [];
+        if ( ( $a['t_who'] ?? 'both' ) !== 'legal' ) $death[] = 'overlijden van het toegetreden lid';
+        if ( ( $a['t_who'] ?? 'both' ) !== 'natural' ) $death[] = 'ontbinding, faillissement of vereffening van het toegetreden lid';
+        if ( $death ) $p[] = 'Het lidmaatschap eindigt van rechtswege bij ' . implode( ' of ', $death ) . '.';
+        return $par( ...$p );
+    } ) ], [
+        'title'      => 'Duur, verlenging en einde',
+        'paragraphs' => [
+            'Een termijn van bijvoorbeeld 12 maanden met een einde van rechtswege moet in de statuten staan. Voorzie duidelijk of verlenging automatisch gebeurt of enkel na betaling.',
+            'Een herinnering vóór het einde is nuttig, maar maakt geen voorwaarde van het einde als de statuten dat uitdrukkelijk zeggen.',
+            'Het bestuursorgaan kan het lidmaatschap van toegetreden leden beëindigen als de statuten die bevoegdheid en de gronden ervan bepalen. Voor gewone leden geldt daarentegen de uitsluitingsprocedure van art. 9:23 WVV (alleen de AV).',
+        ],
+    ] ),
 ] ],
 
 'av' => [ 'title' => 'Algemene vergadering', 'questions' => [
@@ -330,29 +414,33 @@ $examples = [
     'short' => "bv. BHV",
     'address' => "bv. Dorp 89, 2820 Bonheiden",
     'purpose' => "bv. het bevorderen van de hondensport in de ruimste zin",
-    'activities' => "bv. lessen over opvoeden en africhten van honden\nhet organiseren van wedstrijden\nhet houden van lezingen",
+    'activities' => "bv. lessen over opvoeden en africhten van honden\nhet organiseren van wedstrijden\nhet houden van lezingen\nhet ondersteunen van kynologische manifestaties",
     'project' => "bv. de organisatie van het eeuwfeest in 2030",
-    'conditions' => "bv. minstens 18 jaar zijn\neen jaar actief zijn in de vereniging",
-    'extra_rights' => "bv. gratis deelnemen aan de lessen",
-    'extra_duties' => "bv. het huishoudelijk reglement naleven\njaarlijks helpen op een activiteit",
-    'auto_end' => "bv. de bijdrage niet betaald binnen een maand na een aanmaning",
+    'conditions' => "bv. minstens 18 jaar zijn\neen jaar actief zijn in de vereniging\nde statuten en het huishoudelijk reglement aanvaarden",
+    'extra_rights' => "bv. gratis deelnemen aan de lessen\nstemrecht op de algemene vergadering\nvoorrang bij inschrijving voor activiteiten",
+    'extra_duties' => "bv. het huishoudelijk reglement naleven\njaarlijks helpen op een activiteit\nde lidmaatschapsbijdrage betalen",
+    'auto_end' => "bv. de bijdrage niet betaald binnen een maand na een aanmaning\nniet langer voldoen aan de toetredingsvoorwaarden",
     'claim_exception' => "bv. een door een oprichter uitgeleend goed wordt in natura teruggegeven",
-    't_conditions' => "bv. ingeschreven zijn voor de lessen",
-    't_rights' => "bv. deelnemen aan de activiteiten\ngebruik van het terrein",
-    't_auto_end' => "bv. de bijdrage niet betaald binnen een maand na een aanmaning",
+    't_conditions' => "bv. akkoord gaan met de statuten en het huishoudelijk reglement\nhet inschrijvingsformulier invullen\nde bijdrage betalen",
+    't_rights' => "bv. deelnemen aan de activiteiten\ngebruik van het terrein\ntoegang tot de accommodatie",
+    't_auto_end' => "bv. de bijdrage niet betaald binnen een maand na een aanmaning\nniet langer voldoen aan de toetredingsvoorwaarden",
+    't_term' => "bv. 12",
+    't_reminder' => "bv. 30",
+    't_renewal_notice' => "bv. 1",
+    't_board_notice' => "bv. 0",
     'av_chair' => "bv. de voorzitter, bij diens afwezigheid door de ondervoorzitter",
-    'av_powers' => "bv. het goedkeuren van de aankoop van onroerend goed",
+    'av_powers' => "bv. het goedkeuren van de aankoop van onroerend goed\nhet benoemen van ere-leden",
     'av_day' => "bv. 15 maart",
     'av_fixed' => "bv. de eerste zaterdag van oktober",
     'av_quorum' => "bv. 1/4",
     'tie' => "bv. de voorzitter",
     'secret_req' => "bv. 2/3",
-    'dir_conditions' => "bv. minstens een jaar lid zijn",
+    'dir_conditions' => "bv. minstens een jaar lid zijn\nniet failliet verklaard zijn",
     'reelect' => "bv. onbeperkt, of: tweemaal",
     'functions' => "bv. voorzitter, secretaris en penningmeester",
     'chair' => "bv. de voorzitter",
-    'limits' => "bv. aan- of verkoop van onroerend goed\nhet vestigen van een hypotheek",
-    'ext_limits' => "bv. verbintenissen van meer dan 5000 euro",
+    'limits' => "bv. aan- of verkoop van onroerend goed\nhet vestigen van een hypotheek\nhet aangaan van leningen",
+    'ext_limits' => "bv. verbintenissen van meer dan 5000 euro\nhet openen of sluiten van bankrekeningen",
     'caller' => "bv. de secretaris",
     'agenda' => "bv. de voorzitter",
     'b_quorum' => "bv. de meerderheid",
@@ -360,13 +448,18 @@ $examples = [
     'b_tie' => "bv. de voorzitter",
     'fy_start' => "bv. 1 januari",
     'fy_end' => "bv. 31 december",
-    'auto_dissolve' => "bv. het verlies van de erkenning door de federatie",
+    'auto_dissolve' => "bv. het verlies van de erkenning door de federatie\nhet faillissement van de vzw",
     'assets_to' => "bv. vzw Dierenbescherming Mechelen",
 ];
 foreach ( $definition as &$chapter ) {
     foreach ( $chapter['questions'] as &$question ) {
         foreach ( $question['fields'] as $key => &$field ) {
-            if ( isset( $examples[ $key ] ) ) $field['placeholder'] = $examples[ $key ];
+            if ( isset( $examples[ $key ] ) ) {
+                $field['placeholder'] = $examples[ $key ];
+                if ( in_array( $field['type'], [ 'text', 'textarea' ], true ) ) {
+                    $field['example'] = preg_replace( '/^bv\.\s*/u', '', $examples[ $key ] );
+                }
+            }
         }
         unset( $field );
     }

@@ -449,37 +449,6 @@
         });
     }
 
-    // Generate statuten PDF
-    function handleStatutenPdf(btn) {
-        const id = btn.dataset.id;
-        if (!id) return;
-        const originalText = btn.textContent;
-        btn.textContent = i18n.pleasewait;
-        btn.disabled = true;
-
-        const url = `${ajaxUrl}?action=eme_vzw_download_statuten_pdf&nonce=${nonce}&id=${id}`;
-        fetch(url)
-        .then(response => response.blob())
-        .then(blob => {
-            const blobUrl = window.URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = blobUrl;
-            const filename = btn.dataset.filename || 'document';
-            link.download = `Statuten - ${filename}.pdf`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            window.URL.revokeObjectURL(blobUrl);
-            btn.disabled = false;
-            btn.textContent = originalText;
-        })
-        .catch(error => {
-            console.error('Download failed:', error);
-            btn.disabled = false;
-            btn.textContent = originalText;
-        });
-    }
-
     // Howto dialog
     function handleVzwHowtoSend(btn) {
         const pubId = btn.dataset.pubId || 0;
@@ -530,19 +499,6 @@
                 setTimeout(() => $row.remove(), 300);
             }
         });
-    }
-
-    // Delete statuten variant
-    async function handleDeleteStatuten(btn) {
-        const form = btn.closest('form');
-        if (!form) return;
-        const title = btn.closest('tr')?.querySelector('td a')?.textContent || '';
-        if (!await vzwConfirm(i18n.confirm_delete_statuten, {
-            title,
-            confirmLabel: i18n.delete,
-            danger: true,
-        })) return;
-        form.submit();
     }
 
     // Delete board member
@@ -707,9 +663,7 @@
         'vzw-gen-doc':          handleGenDoc,
         'vzw-howto-send':       handleVzwHowtoSend,
         'vzw-gen-bestuursverbod': handleGenBestuursverbod,
-        'vzw-statuten-pdf':     handleStatutenPdf,
         'vzw-delete-pub':       handleDeletePub,
-        'vzw-delete-statuten':  handleDeleteStatuten,
         'vzw-delete-board':     handleDeleteBoard,
         'vzw-reactivate-board': handleReactivateBoard,
         'vzw-purge-board':      handlePurgeBoard,
@@ -852,52 +806,6 @@
             return instance;
         });
     }
-    /* ════════════════════════════════════════════════════════════════
-     * STATUTEN: ask to save pending changes before switching tabs
-     * ════════════════════════════════════════════════════════════════ */
-
-    const statutenForm = document.getElementById('vzw-statuten-form');
-    if (statutenForm) {
-        const snapshot = function() {
-            return JSON.stringify(Array.from(new FormData(statutenForm).entries()));
-        };
-        const initial = snapshot();
-        let submitting = false;
-
-        const associates = statutenForm.querySelector('select[name="a[associates]"]');
-        const toegetredenTab = document.querySelector('a.nav-tab[data-chapter="toegetreden"]');
-        if (associates && toegetredenTab) {
-            const toggleToegetredenTab = function() {
-                toegetredenTab.hidden = associates.value !== 'yes';
-            };
-            associates.addEventListener('change', toggleToegetredenTab);
-            toggleToegetredenTab();
-        }
-
-        document.querySelectorAll('a.nav-tab').forEach(function(link) {
-            link.addEventListener('click', async function(e) {
-                if (submitting || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                if (snapshot() === initial) return;
-                e.preventDefault();
-                const save = await vzwConfirm(i18n.statuten_unsaved, {
-                    title: i18n.statuten_unsaved_title,
-                    confirmLabel: i18n.save,
-                });
-                if (!save) return;
-                const redirect = statutenForm.querySelector('input[name="redirect_chapter"]');
-                if (redirect) {
-                    redirect.value = new URL(link.href, window.location.href).searchParams.get('chapter') || '';
-                }
-                submitting = true;
-                if (statutenForm.requestSubmit) {
-                    statutenForm.requestSubmit();
-                } else {
-                    statutenForm.submit();
-                }
-            });
-        });
-    }
-
     initSnapSelectRemote('select.emevzw_snapselect_searchemeperson', {
         placeholder: 'Zoek een bestaande persoon uit Events Made Easy',
         showClearButton: true,
@@ -940,45 +848,4 @@
         }
     });
 
-})();
-
-/* Statuten: (re)generate an article from the current form values when it is opened */
-(() => {
-    // 'toggle' does not bubble, so listen in the capture phase
-    document.addEventListener('toggle', async (e) => {
-        const box = e.target;
-        if (!box.matches?.('details.vzw-article') || !box.open) return;
-        const form  = box.closest('form');
-        const text  = box.querySelector('.vzw-text');
-        const base  = box.querySelector('.vzw-base');
-        const clean = text.value === text.defaultValue; // no unsaved manual edits
-
-        const data = new FormData(form);
-        data.set('action', 'emevzw_statuten_article');
-        data.set('key', box.dataset.key);
-        let res;
-        try {
-            res = await (await fetch(ajaxurl, { method: 'POST', body: data, credentials: 'same-origin' })).json();
-        } catch {
-            return;
-        }
-        if (!res?.success) return;
-        const d = res.data;
-
-        box.querySelector('.vzw-inactive').hidden = d.active;
-        text.disabled = base.disabled = !d.active;
-        const summary = box.querySelector('summary');
-        const own = summary.querySelector('em');
-        summary.textContent = d.active ? `Artikel ${d.nr}. ${box.dataset.title}` : `${box.dataset.title} (niet opgenomen)`;
-        if (own) summary.append(' ', own);
-        box.querySelector('.vzw-stale').hidden = !(d.active && d.stale);
-        if (!d.active) return;
-
-        box.querySelector('.vzw-generated').textContent = d.generated;
-        // a saved or unsaved own text always wins over the template
-        if (!d.own && clean && text.value === text.defaultValue) {
-            text.value = text.defaultValue = d.generated;
-            base.value = d.base;
-        }
-    }, true);
 })();
