@@ -161,13 +161,16 @@ $open = function ( string $do, int $id = 0 ) {
                         <?php endif; ?>
                         <p class="vzw-inactive description" <?php echo $it ? 'hidden' : ''; ?>>Met de huidige antwoorden komt dit artikel niet in de statuten.</p>
                         <div class="vzw-stale notice notice-warning inline" <?php echo $stale ? '' : 'hidden'; ?>>
-                            <p>De antwoorden of het sjabloon zijn gewijzigd sinds je deze tekst aanpaste. Huidige standaardtekst:</p>
-                            <p class="vzw-generated" style="white-space:pre-wrap"><?php echo esc_html( $it['generated'] ?? '' ); ?></p>
-                            <p><label><input type="checkbox" name="reviewed[<?php echo esc_attr( $key ); ?>]" value="1"> Nagekeken, mijn tekst behouden</label></p>
+                            <p>De standaardtekst is gewijzigd sinds je deze tekst aanpaste. Vergelijk hieronder.</p>
+                            <p><label><input type="checkbox" name="reviewed[<?php echo esc_attr( $key ); ?>]" value="1"> Nagekeken, mijn tekst behouden (verbergt deze melding na opslaan)</label></p>
                         </div>
                         <input type="hidden" class="vzw-base" name="base[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $hash ); ?>" <?php disabled( ! $it ); ?>>
                         <textarea class="vzw-text large-text" name="text[<?php echo esc_attr( $key ); ?>]" rows="7" <?php disabled( ! $it ); ?>><?php echo esc_textarea( $text ); ?></textarea>
-                        <p class="description">Maak leeg en bewaar om terug te keren naar de standaardtekst.</p>
+                        <p class="description" <?php echo ( $own && $it ) ? '' : 'hidden'; ?>>Maak leeg en bewaar om terug te keren naar de standaardtekst.</p>
+                        <div class="vzw-standard" <?php echo ( $own && $it ) ? '' : 'hidden'; ?>>
+                            <p><strong>Standaardtekst</strong></p>
+                            <p class="vzw-generated description" style="white-space:pre-wrap"><?php echo esc_html( $it['generated'] ?? '' ); ?></p>
+                        </div>
                     </details>
                 <?php endforeach; ?>
             </div>
@@ -178,7 +181,9 @@ $open = function ( string $do, int $id = 0 ) {
             <?php
             $custom   = array_values( array_filter( $v->custom, fn( $c ) => $c['chapter'] === $tab ) );
             $custom[] = [ 'id' => '', 'after' => '', 'title' => '', 'text' => '' ];
-            foreach ( $custom as $i => $c ) : $p = "custom[$i]"; ?>
+            foreach ( $custom as $i => $c ) : $p = "custom[$i]"; $is_new = $c['id'] === ''; ?>
+                <fieldset class="vzw-custom-article" style="border:1px solid #c3c4c7;padding:0 12px 12px;margin-bottom:12px">
+                <legend style="padding:0 4px"><?php echo $is_new ? esc_html__( 'Nieuw artikel', 'eme-vzw-helper' ) : esc_html( $c['title'] ); ?></legend>
                 <input type="hidden" name="<?php echo esc_attr( $p ); ?>[id]" value="<?php echo esc_attr( $c['id'] ); ?>">
                 <p><input type="text" name="<?php echo esc_attr( $p ); ?>[title]" value="<?php echo esc_attr( $c['title'] ); ?>" placeholder="Titel" class="regular-text">
                 <select name="<?php echo esc_attr( $p ); ?>[after]">
@@ -188,6 +193,10 @@ $open = function ( string $do, int $id = 0 ) {
                     <?php endforeach; ?>
                 </select></p>
                 <textarea name="<?php echo esc_attr( $p ); ?>[text]" rows="4" class="large-text" placeholder="Tekst"><?php echo esc_textarea( $c['text'] ); ?></textarea>
+                <?php if ( ! $is_new ) : ?>
+                    <p><button type="button" class="button button-link-delete vzw-remove-article"><?php esc_html_e( 'Verwijder dit artikel', 'eme-vzw-helper' ); ?></button></p>
+                <?php endif; ?>
+                </fieldset>
             <?php endforeach; ?>
         </div>
         <p><button class="button button-primary">Opslaan</button></p>

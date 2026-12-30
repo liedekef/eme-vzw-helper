@@ -66,6 +66,8 @@ class Assets {
                     'pleasewait'              => __( 'Wachten aub', 'eme-vzw-helper' ),
                     'cancel'                  => __( 'Annuleren', 'eme-vzw-helper' ),
                     'delete'                  => __( 'Verwijderen', 'eme-vzw-helper' ),
+                    'confirm_remove_article'  => __( 'Dit artikel verwijderen? Het verdwijnt definitief zodra je opslaat.', 'eme-vzw-helper' ),
+                    'download_failed'         => __( 'Het downloaden van de PDF is mislukt.', 'eme-vzw-helper' ),
                     'confirm_delete_statuten' => __( 'Deze statuten definitief verwijderen? Dit kan niet ongedaan worden gemaakt.', 'eme-vzw-helper' ),
                     'statuten_unsaved_title'  => __( 'Niet-opgeslagen wijzigingen', 'eme-vzw-helper' ),
                     'statuten_unsaved'        => __( 'Er zijn niet-opgeslagen wijzigingen. Wil je deze eerst opslaan?', 'eme-vzw-helper' ),

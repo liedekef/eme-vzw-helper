@@ -60,7 +60,10 @@
 
         const url = `${ajaxUrl}?action=eme_vzw_download_statuten_pdf&nonce=${nonce}&id=${id}`;
         fetch(url)
-        .then(response => response.blob())
+        .then(response => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return response.blob();
+        })
         .then(blob => {
             const blobUrl = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
@@ -76,6 +79,7 @@
         })
         .catch(error => {
             console.error('Download failed:', error);
+            alert(i18n.download_failed);
             btn.disabled = false;
             btn.textContent = originalText;
         });
@@ -93,7 +97,19 @@
         form.submit();
     }
 
+    // removed from the form = removed on save
+    async function handleRemoveArticle(btn) {
+        const box = btn.closest('.vzw-custom-article');
+        if (await vzwConfirm(i18n.confirm_remove_article, {
+            title: box.querySelector('legend').textContent,
+            confirmLabel: i18n.delete,
+            danger: true,
+        }) === 'confirm') box.remove();
+    }
+
     document.addEventListener('click', function(e) {
+        const removeBtn = e.target.closest('.vzw-remove-article');
+        if (removeBtn) { handleRemoveArticle(removeBtn); return; }
         const pdfBtn = e.target.closest('.vzw-statuten-pdf');
         if (pdfBtn) { handleStatutenPdf(pdfBtn); return; }
         const deleteBtn = e.target.closest('.vzw-delete-statuten');
@@ -197,6 +213,13 @@
         });
     }
 
+    // show the standard text as soon as an article is being changed
+    document.addEventListener('input', (e) => {
+        if (!e.target.matches?.('textarea.vzw-text')) return;
+        const standard = e.target.closest('details').querySelector('.vzw-standard');
+        if (e.target.value !== e.target.defaultValue) standard.hidden = false;
+    });
+
     document.addEventListener('toggle', async (e) => {
         const box = e.target;
         if (!box.matches?.('details.vzw-article') || !box.open) return;
@@ -226,6 +249,8 @@
         summary.textContent = d.active ? `Artikel ${d.nr}. ${box.dataset.title}` : `${box.dataset.title} (niet opgenomen)`;
         if (own) summary.append(' ', own);
         box.querySelector('.vzw-stale').hidden = !(d.active && d.stale);
+        const standard = box.querySelector('.vzw-standard');
+        standard.hidden = !d.active;
         if (!d.active) return;
 
         box.querySelector('.vzw-generated').textContent = d.generated;
@@ -233,5 +258,7 @@
             text.value = text.defaultValue = d.generated;
             base.value = d.base;
         }
+        // only worth showing next to a text that differs from it
+        standard.hidden = !d.own && text.value === d.generated;
     }, true);
 })();

@@ -133,7 +133,7 @@ $definition = [
     ], [ 't_toetreding' => $A( 'Toetreding van toegetreden leden', function ( $a ) use ( $par, $list ) {
         if ( $a['associates'] !== 'yes' ) return '';
         $who   = [ 'natural' => 'Enkel natuurlijke personen kunnen toegetreden lid worden.', 'legal' => 'Enkel rechtspersonen kunnen toegetreden lid worden.', 'both' => 'Natuurlijke personen en rechtspersonen kunnen toegetreden lid worden.' ][ $a['t_who'] ?? 'both' ];
-        $rules = ( $a['t_rules'] ?? 'yes' ) === 'yes' ? ' en het intern huishoudelijk reglement' : '';
+        $rules = ( $a['t_rules'] ?? 'yes' ) === 'yes' ? ' en het intern reglement' : '';
         if ( ( $a['t_admission'] ?? 'application' ) === 'automatic' ) {
             $how     = [ 'website' => 'via de website van de vereniging', 'email' => 'per e-mail', 'written' => 'schriftelijk' ][ $a['t_registration'] ?? 'website' ];
             $has_fee = $a['t_once_fee'] > 0 || $a['t_fee'] > 0;
@@ -163,12 +163,12 @@ $definition = [
         ],
     ] ),
     $Q( 'Wat zijn de rechten en plichten van de toegetreden leden?', [
-        't_rules'  => $S( 'Naleving intern huishoudelijk reglement verplicht', $yn, 'yes' ),
+        't_rules'  => $S( 'Naleving intern reglement verplicht', $yn, 'yes' ),
         't_rights' => $L( 'Aanvullende rechten en plichten (één per lijn)' ),
     ], [
         't_rechten' => $A( 'Rechten en plichten van toegetreden leden', fn( $a ) => $a['associates'] !== 'yes' ? '' : $par(
             'Toegetreden leden hebben geen stemrecht en hebben uitsluitend de rechten en plichten die in deze statuten zijn bepaald.',
-            ( $a['t_rules'] ?? 'yes' ) === 'yes' ? 'De toegetreden leden zijn verplicht de statuten en het intern huishoudelijk reglement na te leven. Het intern huishoudelijk reglement bevat de praktische regels over de organisatie van de activiteiten, het gebruik van de infrastructuur, de veiligheid en het gedrag van de leden.' : '',
+            ( $a['t_rules'] ?? 'yes' ) === 'yes' ? 'De toegetreden leden zijn verplicht de statuten en het intern reglement na te leven. Het intern reglement bevat de praktische regels over de organisatie van de activiteiten, het gebruik van de infrastructuur, de veiligheid en het gedrag van de leden.' : '',
             $list( 'Het gaat daarnaast om:', $a['t_rights'] ) ) ) ] ),
     $Q( 'Moet een toegetreden lid een bijdrage betalen?', [
         't_once_fee' => $N( 'Eenmalig, maximum euro (0 = geen)', 0, 0 ), 't_fee' => $N( 'Jaarlijks, maximum euro (0 = geen)', 0, 0 ),
@@ -208,7 +208,7 @@ $definition = [
         $p[] = 'Elk toegetreden lid kan op elk moment uittreden uit de vzw door zijn ontslag per brief of e-mail aan het bestuursorgaan bekend te maken. Betaalde bijdragen worden niet terugbetaald.';
         if ( ( $a['t_board_end'] ?? 'breach' ) === 'breach' ) {
             $notice      = (int) ( $a['t_board_notice'] ?? 0 );
-            $obligations = 'zijn verplichtingen uit deze statuten' . ( ( $a['t_rules'] ?? 'yes' ) === 'yes' ? ' of het intern huishoudelijk reglement' : '' );
+            $obligations = 'zijn verplichtingen uit deze statuten' . ( ( $a['t_rules'] ?? 'yes' ) === 'yes' ? ' of het intern reglement' : '' );
             $p[]         = "Het bestuursorgaan kan het lidmaatschap van een toegetreden lid beëindigen indien het lid {$obligations} niet nakomt, niet langer voldoet aan de voorwaarden om toegetreden lid te zijn, of het goede verloop van de activiteiten ernstig verstoort. De beslissing wordt schriftelijk en gemotiveerd meegedeeld" . ( $notice > 0 ? " en gaat in na een opzegtermijn van {$notice} " . ( $notice === 1 ? 'dag' : 'dagen' ) . '.' : ' en gaat onmiddellijk in.' );
         } elseif ( ( $a['t_board_end'] ?? 'breach' ) === 'anytime' ) {
             $p[] = 'Het bestuursorgaan kan het lidmaatschap van een toegetreden lid op elk moment beëindigen.';
@@ -308,7 +308,7 @@ $definition = [
     $Q( 'Wat zijn de bevoegdheden van het bestuursorgaan?', [
         'limits'     => $L( 'Interne beperkingen, enkel met toestemming van de AV (één per lijn)' ),
         'rules'      => $S( 'Mag een intern reglement uitvaardigen', $yn, 'yes' ),
-        'rules_date' => $D( 'Datum van het huidige intern reglement (optioneel)' ),
+        'rules_date' => $D( 'Datum van het huidige intern reglement (invullen zodra er een intern reglement bestaat)' ),
         'signers'    => $N( 'Vertegenwoordiging door hoeveel bestuurders samen (1 = alleen)', 1, 1 ),
         'ext_limits' => $L( 'Beperkingen op de vertegenwoordiging (één per lijn)' ),
     ], [
@@ -416,12 +416,12 @@ $examples = [
     'purpose' => "bv. het bevorderen van de hondensport in de ruimste zin",
     'activities' => "bv. lessen over opvoeden en africhten van honden\nhet organiseren van wedstrijden\nhet houden van lezingen\nhet ondersteunen van kynologische manifestaties",
     'project' => "bv. de organisatie van het eeuwfeest in 2030",
-    'conditions' => "bv. minstens 18 jaar zijn\neen jaar actief zijn in de vereniging\nde statuten en het huishoudelijk reglement aanvaarden",
+    'conditions' => "bv. minstens 18 jaar zijn\neen jaar actief zijn in de vereniging\nde statuten en het intern reglement aanvaarden",
     'extra_rights' => "bv. gratis deelnemen aan de lessen\nstemrecht op de algemene vergadering\nvoorrang bij inschrijving voor activiteiten",
-    'extra_duties' => "bv. het huishoudelijk reglement naleven\njaarlijks helpen op een activiteit\nde lidmaatschapsbijdrage betalen",
+    'extra_duties' => "bv. het intern reglement naleven\njaarlijks helpen op een activiteit\nde lidmaatschapsbijdrage betalen",
     'auto_end' => "bv. de bijdrage niet betaald binnen een maand na een aanmaning\nniet langer voldoen aan de toetredingsvoorwaarden",
     'claim_exception' => "bv. een door een oprichter uitgeleend goed wordt in natura teruggegeven",
-    't_conditions' => "bv. akkoord gaan met de statuten en het huishoudelijk reglement\nhet inschrijvingsformulier invullen\nde bijdrage betalen",
+    't_conditions' => "bv. akkoord gaan met de statuten en het intern reglement\nhet inschrijvingsformulier invullen\nde bijdrage betalen",
     't_rights' => "bv. deelnemen aan de activiteiten\ngebruik van het terrein\ntoegang tot de accommodatie",
     't_auto_end' => "bv. de bijdrage niet betaald binnen een maand na een aanmaning\nniet langer voldoen aan de toetredingsvoorwaarden",
     't_term' => "bv. 12",
