@@ -35,23 +35,23 @@ class Checklist {
                 'label'         => __( 'Deze vereniging is een Micro VZW.', 'eme-vzw-helper' ),
                 'weight'        => 3,
                 'group'         => 'general',
-                'help'          => __( 'Een micro-VZW heeft minder dan 5 FTE, balanstotaal < €350.000 én omzet < €700.000.', 'eme-vzw-helper' ),
+                'help'          => __( 'Een micro-VZW heeft minder dan 10 FTE, balanstotaal < €450.000 én omzet < €900.000, waarvan je er hoogstens één mag overschrijden.', 'eme-vzw-helper' ),
                 'sub_questions' => [],
             ],
             'single_entry_bookkeeping' => [
-                'label'         => __( 'Het volstaat om een enkelvoudige boekhouding te voeren.', 'eme-vzw-helper' ),
+                'label'         => __( 'Het volstaat om een vereenvoudigde boekhouding te voeren.', 'eme-vzw-helper' ),
                 'weight'        => 3,
                 'group'         => 'general',
-                'help'          => __( 'Micro-VZW\'s mogen enkelvoudige boekhouding voeren (KB 29/04/2019).', 'eme-vzw-helper' ),
+                'help'          => __( 'Een VZW mag een vereenvoudigde (enkelvoudige) boekhouding voeren indien ze minder dan 5 FTE, 391.000 euro ontvangsten, 1.562.000 euro bezittingen of schulden heeft, waarvan je er hoogstens één mag overschrijden (KB 29/04/2019).', 'eme-vzw-helper' ),
                 'sub_questions' => [],
             ],
             'statuten_wvv' => [
                 'label'         => __( 'De statuten zijn opgemaakt volgens de regels van het WVV.', 'eme-vzw-helper' ),
                 'weight'        => 3,
                 'group'         => 'general',
-                'help'          => __( 'Wetboek van Vennootschappen en Verenigingen, van kracht sinds 1 mei 2019.', 'eme-vzw-helper' ),
+                'help'          => __( 'Wetboek van Vennootschappen en Verenigingen, van kracht sinds 1 mei 2019. Statuten mogen van de wettelijke standaardregels afwijken waar het WVV dat toelaat, maar niet van dwingende bepalingen.', 'eme-vzw-helper' ),
                 'sub_questions' => [
-                    [ 'label' => __( 'Bevatten de statuten de verplichte vermeldingen (art. 2:5 WVV)?', 'eme-vzw-helper' ),      'type' => 'yesno' ],
+                    [ 'label' => __( 'Bevatten de statuten de verplichte vermeldingen (art. 2:9 WVV)?', 'eme-vzw-helper' ),      'type' => 'yesno' ],
                     [ 'label' => __( 'Is de doelstelling van de VZW duidelijk omschreven?', 'eme-vzw-helper' ),                   'type' => 'yesno' ],
                     [ 'label' => __( 'Is de zetel correct vermeld?', 'eme-vzw-helper' ),                                          'type' => 'yesno' ],
                 ],
@@ -101,21 +101,13 @@ class Checklist {
                     [ 'label' => __( 'Is het nummer vermeld op alle officiële correspondentie?', 'eme-vzw-helper' ),          'type' => 'yesno' ],
                 ],
             ],
-            'statuten_no_derogation' => [
-                'label'         => __( 'De statuten wijken niet af van de standaard wettelijke voorwaarden.', 'eme-vzw-helper' ),
-                'weight'        => 3,
-                'group'         => 'general',
-                'help'          => '',
-                'sub_questions' => [],
-            ],
             'board_composition_correct' => [
                 'label'         => __( 'Het Bestuur is correct samengesteld.', 'eme-vzw-helper' ),
                 'weight'        => 3,
                 'group'         => 'general',
-                'help'          => __( 'Min. 3 bestuurders, minder dan AV-leden.', 'eme-vzw-helper' ),
+                'help'          => __( 'Min. 3 bestuurders (2 als er minder dan 3 leden zijn).', 'eme-vzw-helper' ),
                 'sub_questions' => [
                     [ 'label' => __( 'Zijn er minstens 3 bestuurders?', 'eme-vzw-helper' ),                                   'type' => 'yesno' ],
-                    [ 'label' => __( 'Is het aantal bestuurders altijd kleiner dan het aantal AV-leden?', 'eme-vzw-helper' ), 'type' => 'yesno' ],
                 ],
             ],
             // ── DIT BOEKJAAR ───────────────────────────────────────────
@@ -138,7 +130,7 @@ class Checklist {
                 'label'         => __( 'De Algemene Vergadering is correct samengesteld.', 'eme-vzw-helper' ),
                 'weight'        => 3,
                 'group'         => 'current_year',
-                'help'          => __( 'AV moet minstens 3 leden bevatten.', 'eme-vzw-helper' ),
+                'help'          => __( 'AV moet minstens 2 leden bevatten, 3 enkel als de statuten dit bepalen.', 'eme-vzw-helper' ),
                 'sub_questions' => [
                     [ 'label' => __( 'Hoeveel werkende leden zijn er?', 'eme-vzw-helper' ),                                   'type' => 'number' ],
                     [ 'label' => __( 'Is het ledenregister up-to-date?', 'eme-vzw-helper' ),                                  'type' => 'yesno' ],
@@ -162,7 +154,7 @@ class Checklist {
                 'help'          => 'Zet N.v.t indien niet aangepast',
                 'sub_questions' => [
                     [ 'label' => __( 'Waren er voldoende leden aanwezig (quorum voor statutenwijziging: 2/3 van de leden)?', 'eme-vzw-helper' ), 'type' => 'yesno' ],
-                    [ 'label' => __( 'Was er een 4/5 meerderheid van stemmen?', 'eme-vzw-helper' ),                                             'type' => 'yesno' ],
+                    [ 'label' => __( 'Was er een 4/5 meerderheid van stemmen? Nodig bij wijziging van doel of voorwerp in de statuten.', 'eme-vzw-helper' ), 'type' => 'yesno' ],
                     [ 'label' => __( 'Zijn de notulen getekend?', 'eme-vzw-helper' ),                                                           'type' => 'yesno' ],
                 ],
             ],
@@ -259,7 +251,7 @@ class Checklist {
                 'label'         => __( "Zijn de 'Staat van Ontvangsten en Uitgaven' en de 'Staat van het Vermogen' neergelegd bij de Griffie?", 'eme-vzw-helper' ),
                 'weight'        => 3,
                 'group'         => 'current_year',
-                'help'          => __( 'Verplicht voor alle VZW\'s, zelfs micro-VZW\'s (art. 3:51 WVV).', 'eme-vzw-helper' ),
+                'help'          => __( 'Verplicht voor alle VZW\'s die een vereenvoudigde boekhouding voeren (art. 3:47 WVV).', 'eme-vzw-helper' ),
                 'sub_questions' => [
                     [ 'label' => __( 'Datum van neerlegging?', 'eme-vzw-helper' ),                'type' => 'date' ],
                     [ 'label' => __( 'Zijn beide documenten ingediend?', 'eme-vzw-helper' ),      'type' => 'yesno' ],
@@ -280,13 +272,13 @@ class Checklist {
                 'sub_questions' => [],
             ],
             'statute_change_bs' => [
-                'label'         => __( 'Zijn de bestuurswissels en/of statutenwijzigingen gepubliceerd in het Belgisch Staatsblad.', 'eme-vzw-helper' ),
+                'label'         => __( 'Zijn de bestuurswissels en/of statutenwijzigingen neergelegd ter publicatie in het Belgisch Staatsblad?', 'eme-vzw-helper' ),
                 'weight'        => 3,
                 'group'         => 'current_year',
-                'help'          => __( 'Publicatie verplicht binnen 30 dagen na goedkeuring door AV. Zet op "N.v.t." indien niet toepasselijk.', 'eme-vzw-helper' ),
+                'help'          => __( 'Neerlegging verplicht binnen 30 dagen na goedkeuring door AV. Zet op "N.v.t." indien niet toepasselijk.', 'eme-vzw-helper' ),
                 'sub_questions' => [
-                    [ 'label' => __( 'Datum van publicatie?', 'eme-vzw-helper' ), 'type' => 'date' ],
-                    [ 'label' => __( 'Is de publicatie binnen de termijn van 30 dagen gebeurd?', 'eme-vzw-helper' ),    'type' => 'yesno' ],
+                    [ 'label' => __( 'Datum van neerlegging?', 'eme-vzw-helper' ), 'type' => 'date' ],
+                    [ 'label' => __( 'Is de neerlegging binnen de termijn van 30 dagen gebeurd?', 'eme-vzw-helper' ),    'type' => 'yesno' ],
                 ],
             ],
             'ubo_registered' => [
@@ -318,10 +310,11 @@ class Checklist {
                 'label'         => __( "Is de aangifte Patrimoniumtaks op VZW's correct ingediend?", 'eme-vzw-helper' ),
                 'weight'        => 3,
                 'group'         => 'current_year',
-                'help'          => __( 'Jaarlijkse aangifte vóór 31 maart via MyMinFin.', 'eme-vzw-helper' ),
+                'help'          => __( 'Jaarlijkse aangifte vóór 31 maart via MyMinFin. Als uw vereniging niet meer dan 50.000 euro (2026) of 100.000 euro (vanaf 2027) aan belastbare bezittingen heeft, betaalt u geen taks en hoeft u geen aangifte in te dienen. Sommige verenigingen worden door de wet vrijgesteld van de taks. Zet op "N.v.t." indien geen aangifte nodig is.', 'eme-vzw-helper' ),
                 'sub_questions' => [
-                    [ 'label' => __( 'Is de aangifte tijdig (vóór 31 maart) ingediend?', 'eme-vzw-helper' ),  'type' => 'yesno' ],
-                    [ 'label' => __( 'Is de taks betaald?', 'eme-vzw-helper' ),                               'type' => 'yesno' ],
+                    [ 'label' => __( 'Is de aangifte tijdig (uiterlijk 31 maart) ingediend?', 'eme-vzw-helper' ), 'type' => 'yesno' ],
+                    [ 'label' => __( 'Is de taks betaald (vanaf 2027: uiterlijk 31 mei)?', 'eme-vzw-helper' ),    'type' => 'yesno' ],
+                    [ 'label' => __( 'Belastbare bezittingen op 1 januari in euro', 'eme-vzw-helper' ), 'type' => 'number' ],
                 ],
             ],
             'legal_entity_tax' => [

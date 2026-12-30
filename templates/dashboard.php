@@ -70,8 +70,8 @@ if ( $config ) {
         'days'   => $patrimony_date >= $today ? $diff->days : -1,
         'warn'   => $patrimony_date >= $today && $diff->days <= 90,
         'urgent' => $patrimony_date < $today || $diff->days <= 30,
-        'info'   => __( 'Als uw vereniging niet meer dan 50.000 euro aan belastbare bezittingen heeft, betaalt u geen taks en hoeft u geen aangifte in te dienen. Sommige verenigingen worden door de wet vrijgesteld van de taks.', 'eme-vzw-helper' ),
-        'link'       => 'https://financien.belgium.be/nl/vzws/aangifte/patrimoniumtaks',
+        'info'   => __( 'Als uw vereniging niet meer dan 50.000 (in 2026) of 100.000 euro (vanaf 2027) aan belastbare bezittingen heeft, betaalt u geen taks en hoeft u geen aangifte in te dienen. Sommige verenigingen worden door de wet vrijgesteld van de taks. Controleer de juiste limieten in de link.', 'eme-vzw-helper' ),
+        'link'       => 'https://financien.belgium.be/nl/vzws/belastingen-btw/jaarlijkse-taks-vzws',
         'link_label' => __( 'Patrimoniumtaks aangeven', 'eme-vzw-helper' ),
     ];
 
