@@ -261,9 +261,9 @@ $base_url   = admin_url( 'admin.php?page=emevzwhelper-config' );
 </div>
 <dialog id="vzw-help-rpr" class="vzw-help-dialog">
     <h4><?php esc_html_e( 'Wat betekent RPR?', 'eme-vzw-helper' ); ?></h4>
-    <p><?php esc_html_e( 'RPR is de afkorting voor rechtspersonenregister. De plaats die na RPR weergegeven wordt, geeft aan onder welk gerechtelijk arrondissement een rechtspersoon valt of maw welke ondernemingsrechtbank of rechtbank van koophandel bevoegd is.', 'eme-vzw-helper' ); ?></p>
+    <p><?php esc_html_e( 'RPR is de afkorting voor rechtspersonenregister. De plaats die na het woord "RPR" weergegeven wordt, geeft aan onder welk gerechtelijk arrondissement een rechtspersoon valt of maw welke ondernemingsrechtbank of rechtbank van koophandel bevoegd is.', 'eme-vzw-helper' ); ?></p>
     <p><?php esc_html_e( 'Artikel 2:20 van het Wetboek van vennootschappen en verenigingen (WVV) verplicht rechtspersonen om op al hun uitgaande correspondentie (zoals facturen) het woord rechtspersonenregister of RPR, gevolgd door de rechtbank van de zetel van de rechtspersoon, te vermelden.', 'eme-vzw-helper' ); ?></p>
-    <h4><?php esc_html_e( 'Welk RPR moet ik op gebruiken?', 'eme-vzw-helper' ); ?></h4>
+    <h4><?php esc_html_e( 'Welk RPR moet ik gebruiken?', 'eme-vzw-helper' ); ?></h4>
     <p>De indeling van deze rechtbanken van koophandel is de volgende:<br></p>
     <ul style='list-style: unset; padding-left: 10px'>
     <li><b>Antwerpen</b>, met afdelingen Antwerpen, Hasselt, Mechelen, Tongeren en Turnhout</li>
@@ -276,7 +276,7 @@ $base_url   = admin_url( 'admin.php?page=emevzwhelper-config' );
     <li><b>Eupen</b></li>
     </ul>
     <h4><?php esc_html_e( 'Officiële vermelding', 'eme-vzw-helper' ); ?></h4>
-    <p>Gbruik "RPR" gevolgt door de locatie, met eventueel de afdeling. Een paar voorbeelden:<br></p>
+    <p>Gbruik "RPR" gevolgd door de locatie, met eventueel de afdeling. Een paar voorbeelden:<br></p>
     <ul style='list-style: unset; padding-left: 10px'>
     <li>RPR Gent, Afdeling Dendermonde</li>
     <li>RPR Leuven</li>
