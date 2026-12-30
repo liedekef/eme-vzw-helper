@@ -7,6 +7,47 @@ defined( 'ABSPATH' ) || exit;
 class Statuten {
     const DEF_VERSION = 3;
 
+    const WVV_LINKS = [
+        'naam'                  => '2-20',
+        'zetel'                 => '2-4',
+        'doel'                  => '1-2',
+        'duur'                  => '2-111',
+        'soorten'               => '9-3',
+        'aantal'                => '1-2',
+        'toetreding'            => '9-3',
+        'rechten'               => '9-3',
+        'ontslag'               => '9-23',
+        'uitsluiting'           => '9-23',
+        'bezit'                 => '9-23',
+        't_toetreding'          => '9-3',
+        't_rechten'             => '9-3',
+        't_bijdrage'            => '9-3',
+        't_einde'               => '9-3',
+        'av_bevoegdheden'       => '9-12',
+        'av_wanneer'            => '9-13',
+        'av_oproeping'          => '9-14',
+        'av_verloop'            => '9-18',
+        'av_quorum'             => '9-21',
+        'av_stemming'           => '9-17',
+        'b_samenstelling'       => '9-5',
+        'b_cooptatie'           => '9-6',
+        'b_bevoegdheden'        => '9-7',
+        'b_reglement'           => '2-32',
+        'b_vertegenwoordiging'  => '9-7',
+        'b_stemming'            => '9-9',
+        'b_belang'              => '9-8',
+        'b_verslag'             => '9-9',
+        'b_einde'               => '9-12',
+        'dagelijks'             => '9-10',
+        'aansprakelijkheid'     => '2-56',
+        'jaarrekening'          => '3-47',
+        'commissaris'           => '3-47',
+        'ontbinding'            => '2-110',
+        'gerechtelijk'          => '2-113',
+        'rechtswege'            => '2-111',
+        'bestemming'            => '2-132',
+    ];
+
     public static function init(): void {
         add_action( 'admin_post_emevzw_statuten', [ __CLASS__, 'handle' ] );
         add_action( 'wp_ajax_emevzw_statuten_article', [ __CLASS__, 'ajax_article' ] );

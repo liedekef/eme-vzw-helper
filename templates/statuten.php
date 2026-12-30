@@ -152,9 +152,13 @@ $open = function ( string $do, int $id = 0 ) {
                     $stale  = $it && $it['stale'];
                     $text   = $it['text'] ?? '';
                     $hash   = $own ? $v->overrides[ $key ]['base'] : md5( $text );
+                    $wvv    = Statuten::WVV_LINKS[ $key ] ?? '';
                     ?>
                     <details class="vzw-article" data-key="<?php echo esc_attr( $key ); ?>" data-title="<?php echo esc_attr( $art['title'] ); ?>" <?php echo $stale ? 'open' : ''; ?>>
                         <summary><?php echo esc_html( ( $it ? 'Artikel ' . $it['nr'] . '. ' : '' ) . $art['title'] . ( $it ? '' : ' (niet opgenomen)' ) ); ?><?php echo $own ? ' <em>(aangepast)</em>' : ''; ?></summary>
+                        <?php if ( $wvv ) : ?>
+                            <p class="description"><a href="<?php echo esc_url( 'https://fiscosearch.be/collecties/wetboek-vennootschappen-verenigingen/artikel-' . $wvv ); ?>" target="_blank" rel="noopener noreferrer">WVV art. <?php echo esc_html( str_replace( '-', ':', $wvv ) ); ?> (Fiscosearch)</a></p>
+                        <?php endif; ?>
                         <p class="vzw-inactive description" <?php echo $it ? 'hidden' : ''; ?>>Met de huidige antwoorden komt dit artikel niet in de statuten.</p>
                         <div class="vzw-stale notice notice-warning inline" <?php echo $stale ? '' : 'hidden'; ?>>
                             <p>De antwoorden of het sjabloon zijn gewijzigd sinds je deze tekst aanpaste. Huidige standaardtekst:</p>
