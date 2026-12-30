@@ -69,6 +69,7 @@ class Assets {
                     'confirm_delete_statuten' => __( 'Deze statuten definitief verwijderen? Dit kan niet ongedaan worden gemaakt.', 'eme-vzw-helper' ),
                     'statuten_unsaved_title'  => __( 'Niet-opgeslagen wijzigingen', 'eme-vzw-helper' ),
                     'statuten_unsaved'        => __( 'Er zijn niet-opgeslagen wijzigingen. Wil je deze eerst opslaan?', 'eme-vzw-helper' ),
+                    'statuten_unsaved_discard' => __( 'Doorgaan zonder opslaan', 'eme-vzw-helper' ),
                 ],
             ] );
         } else {

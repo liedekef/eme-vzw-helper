@@ -5,7 +5,7 @@
 
     const { nonce, ajaxUrl, i18n } = emeVzwStatuten;
 
-    function vzwConfirm(message, { title = '', confirmLabel = 'OK', danger = false } = {}) {
+    function vzwConfirm(message, { title = '', confirmLabel = 'OK', discardLabel = '', danger = false } = {}) {
         return new Promise(function(resolve) {
             const dlg = document.createElement('dialog');
             dlg.classList.add('vzw-help-dialog', 'vzw-confirm-dialog');
@@ -28,11 +28,19 @@
             ok.type = 'button';
             ok.textContent = confirmLabel;
             if (danger) ok.classList.add('vzw-btn-danger');
-            footer.append(cancel, ok);
+            let discard = null;
+            if (discardLabel) {
+                discard = document.createElement('button');
+                discard.type = 'button';
+                discard.className = 'vzw-btn-discard';
+                discard.textContent = discardLabel;
+            }
+            footer.append(cancel, ...(discard ? [discard] : []), ok);
             dlg.appendChild(footer);
 
-            let result = false;
-            ok.addEventListener('click', () => { result = true; dlg.close(); });
+            let result = 'cancel';
+            ok.addEventListener('click', () => { result = 'confirm'; dlg.close(); });
+            if (discard) discard.addEventListener('click', () => { result = 'discard'; dlg.close(); });
             cancel.addEventListener('click', () => dlg.close());
             dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
             dlg.addEventListener('close', () => { dlg.remove(); resolve(result); });
@@ -77,11 +85,11 @@
         const form = btn.closest('form');
         if (!form) return;
         const title = btn.closest('tr')?.querySelector('td a')?.textContent || '';
-        if (!await vzwConfirm(i18n.confirm_delete_statuten, {
+        if (await vzwConfirm(i18n.confirm_delete_statuten, {
             title,
             confirmLabel: i18n.delete,
             danger: true,
-        })) return;
+        }) !== 'confirm') return;
         form.submit();
     }
 
@@ -165,11 +173,16 @@
                 if (submitting || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                 if (snapshot() === initial) return;
                 e.preventDefault();
-                const save = await vzwConfirm(i18n.statuten_unsaved, {
+                const action = await vzwConfirm(i18n.statuten_unsaved, {
                     title: i18n.statuten_unsaved_title,
                     confirmLabel: i18n.save,
+                    discardLabel: i18n.statuten_unsaved_discard,
                 });
-                if (!save) return;
+                if (action === 'cancel') return;
+                if (action === 'discard') {
+                    window.location.href = link.href;
+                    return;
+                }
                 const redirect = statutenForm.querySelector('input[name="redirect_chapter"]');
                 if (redirect) {
                     redirect.value = new URL(link.href, window.location.href).searchParams.get('chapter') || '';
