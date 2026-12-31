@@ -48,7 +48,7 @@ $open = function ( string $do, int $id = 0 ) {
 <?php elseif ( $v->status === 'approved' ) : ?>
     <p><a href="<?php echo esc_url( $base ); ?>">&larr; Alle statuten</a> | Goedgekeurd, alleen-lezen. Kopieer deze statuten om ze te wijzigen.
         <button type="button" class="button button-small vzw-statuten-pdf" data-id="<?php echo (int) $v->id; ?>" data-filename="<?php echo esc_attr( sanitize_file_name( $v->name ) ); ?>">PDF</button></p>
-    <div class="card" style="max-width:none;white-space:pre-wrap"><?php echo esc_html( $v->final_text ); ?></div>
+    <div class="card" style="max-width:none;white-space:pre-wrap"><?php echo esc_html( Statuten::full_text( $v ) ); ?></div>
     <p>
     <button type="button" class="button vzw-statuten-pdf" data-id="<?php echo (int) $v->id; ?>" data-filename="<?php echo esc_attr( sanitize_file_name( $v->name ) ); ?>">PDF</button>
     </p>

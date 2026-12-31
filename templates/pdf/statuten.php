@@ -2,7 +2,7 @@
 // phpcs:ignoreFile WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 /**
  * PDF template: statuten
- * Variabelen: $text (volledige statuentekst), $v (statuten-record)
+ * Variabelen: $structure (statuten-structuur), $config (instellingen)
  * Gerenderd via dompdf (PdfGenerator) of als HTML-fallback.
  */
 defined( 'ABSPATH' ) || exit;
@@ -19,42 +19,39 @@ $website    = $config->website ?? '';
 $email      = $config->email ?? '';
 $court      = $config->court ?? '';
 
-$lines = explode( "\n", str_replace( [ "\r\n", "\r" ], "\n", (string) $text ) );
-$body  = '';
-$buf   = [];
-$flush = static function () use ( &$buf, &$body ) {
-    if ( ! $buf ) return;
-    $body .= '<p>' . nl2br( esc_html( implode( "\n", $buf ) ), false ) . '</p>';
-    $buf = [];
+$body       = '';
+$paragraph  = static fn( array $lines ): string => '<p>' . nl2br( esc_html( implode( "\n", $lines ) ), false ) . '</p>';
+$render_text = static function ( string $text ) use ( $paragraph ): string {
+    $html = '';
+    $buf  = [];
+    $lines = explode( "\n", str_replace( [ "\r\n", "\r" ], "\n", $text ) );
+    foreach ( $lines as $line ) {
+        $t = trim( $line );
+        if ( $t === '' || str_starts_with( $t, '• ' ) ) {
+            if ( $buf ) {
+                $html .= $paragraph( $buf );
+                $buf = [];
+            }
+            if ( $t !== '' ) {
+                $html .= '<p class="bullet">' . esc_html( $t ) . '</p>';
+            }
+            continue;
+        }
+        $buf[] = rtrim( $line );
+    }
+    if ( $buf ) {
+        $html .= $paragraph( $buf );
+    }
+    return $html;
 };
 
-foreach ( $lines as $line ) {
-    $t = trim( $line );
-    if ( $t === '' ) {
-        $flush();
-        continue;
+foreach ( $structure as $chapter ) {
+    $body .= '<h2>' . esc_html( $chapter['nr'] . '. ' . mb_strtoupper( $chapter['title'] ) ) . '</h2>';
+    foreach ( $chapter['articles'] as $article ) {
+        $body .= '<h3>' . esc_html( 'Artikel ' . $article['nr'] . '. ' . $article['title'] ) . '</h3>';
+        $body .= $render_text( (string) $article['text'] );
     }
-    if ( mb_strtoupper( $t ) === 'STATUTEN' && $body === '' && ! $buf ) {
-        continue;
-    }
-    if ( preg_match( '/^[IVX]+\.\s+(.+)$/u', $t, $m ) ) {
-        $flush();
-        $body .= '<h2>' . esc_html( $m[1] ) . '</h2>';
-        continue;
-    }
-    if ( preg_match( '/^Artikel\s+\d+\.\s+.+$/u', $t ) ) {
-        $flush();
-        $body .= '<h3>' . esc_html( $t ) . '</h3>';
-        continue;
-    }
-    if ( str_starts_with( $t, '• ' ) ) {
-        $flush();
-        $body .= '<p class="bullet">' . esc_html( $t ) . '</p>';
-        continue;
-    }
-    $buf[] = rtrim( $line );
 }
-$flush();
 ?>
 <style>
   @page { margin: 20mm 18mm; }

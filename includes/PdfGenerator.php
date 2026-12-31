@@ -597,8 +597,8 @@ class PdfGenerator {
             throw new \RuntimeException( 'Statuten niet gevonden.' );
         }
 
-        $text   = $v->status === 'approved' ? (string) $v->final_text : Statuten::full_text( $v );
-        $config = Config::get();
+        $structure = Statuten::structure( $v );
+        $config    = Config::get();
 
         ob_start();
         include EME_VZW_DIR . 'templates/pdf/statuten.php';

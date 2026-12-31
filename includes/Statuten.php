@@ -152,16 +152,46 @@ class Statuten {
         return $out;
     }
 
-    public static function full_text( object $v ): string {
-        $roman = [ 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII' ];
-        $def   = self::definition();
-        $txt   = "STATUTEN\n";
-        $i     = 0;
+    /**
+     * Statutes as data: list of [ 'nr' => roman, 'title', 'articles' => [ [ 'nr', 'title', 'text' ] ] ].
+     * Approved statutes return their snapshot.
+     */
+    public static function structure( object $v ): array {
+        if ( ( $v->status ?? '' ) === 'approved' ) {
+            return json_decode( (string) $v->final_text, true ) ?: [];
+        }
+        $def = self::definition();
+        $out = [];
         foreach ( self::build( $v ) as $ckey => $list ) {
             if ( ! $list ) continue;
-            $txt .= "\n" . $roman[ $i++ ] . '. ' . mb_strtoupper( $def[ $ckey ]['title'] ) . "\n";
-            foreach ( $list as $item ) {
-                $txt .= "\nArtikel {$item['nr']}. {$item['title']}\n{$item['shown']}\n";
+            $out[] = [
+                'nr'       => self::intToRomanNumeral( count( $out ) + 1 ),
+                'title'    => $def[ $ckey ]['title'],
+                'articles' => array_map( fn( $i ) => [ 'nr' => $i['nr'], 'title' => $i['title'], 'text' => $i['shown'] ], $list ),
+            ];
+        }
+        return $out;
+    }
+
+    private static function intToRomanNumeral( int $num ): string {
+        if ( class_exists( \NumberFormatter::class ) ) {
+            static $nf = null;
+            if ( $nf === null ) {
+                $nf = new \NumberFormatter( 'en@numbers=roman', \NumberFormatter::DECIMAL );
+            }
+            return $nf->format( $num );
+        }
+        $roman = [ 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII' ];
+        return $roman[ $num - 1 ] ?? (string) $num;
+    }
+
+    public static function full_text( object $v ): string {
+        $chapters = self::structure( $v );
+        $txt = "STATUTEN\n";
+        foreach ( $chapters as $c ) {
+            $txt .= "\n" . $c['nr'] . '. ' . mb_strtoupper( $c['title'] ) . "\n";
+            foreach ( $c['articles'] as $art ) {
+                $txt .= "\nArtikel {$art['nr']}. {$art['title']}\n{$art['text']}\n";
             }
         }
         return $txt;
@@ -196,7 +226,7 @@ class Statuten {
             $wpdb->delete( self::table(), [ 'id' => $id ] );
         } elseif ( $v && $v->status === 'draft' && $do === 'approve' ) {
             // snapshot: later template changes must never alter approved statuten
-            $wpdb->update( self::table(), [ 'status' => 'approved', 'final_text' => self::full_text( $v ) ], [ 'id' => $id ] );
+            $wpdb->update( self::table(), [ 'status' => 'approved', 'final_text' => wp_json_encode( self::structure( $v ) ) ], [ 'id' => $id ] );
             $args['id'] = $id;
         } elseif ( $v && $v->status === 'draft' && $do === 'save' && isset( self::definition()[ $chapter ] ) ) {
             self::save_chapter( $v, $chapter, $post );
