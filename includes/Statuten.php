@@ -314,7 +314,7 @@ class Statuten {
         global $wpdb;
         $def = self::definition()[ $chapter ];
         self::apply_answers( $v, $chapter, $post );
-        $current = array_column( self::build( $v )[ $chapter ], null, 'key' );
+        $current = array_column( self::build( $v )[ $chapter ] ?? [], null, 'key' );
         foreach ( $def['questions'] as $q ) {
             foreach ( array_keys( $q['articles'] ) as $key ) {
                 if ( ! isset( $post['text'][ $key ], $post['base'][ $key ] ) ) continue;
