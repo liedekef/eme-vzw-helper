@@ -154,6 +154,7 @@
                         if (op === 'gt') show = parseFloat(value) > parseFloat(rhs);
                         else if (op === 'gte') show = parseFloat(value) >= parseFloat(rhs);
                         else if (op === 'ne') show = value !== String(rhs);
+                        else if (op === 'notempty') show = value.trim() !== '';
                         else if (op === 'in') show = (Array.isArray(rhs) ? rhs : [rhs]).map(String).includes(value);
                         else show = value === String(rhs);
                     } else {

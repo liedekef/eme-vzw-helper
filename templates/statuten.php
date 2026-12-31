@@ -68,6 +68,7 @@ $open = function ( string $do, int $id = 0 ) {
                 if ( $op === 'gt' && ! ( (float) $val > (float) $rhs ) ) return false;
                 if ( $op === 'gte' && ! ( (float) $val >= (float) $rhs ) ) return false;
                 if ( $op === 'ne' && $val === (string) $rhs ) return false;
+                if ( $op === 'notempty' && trim( $val ) === '' ) return false;
                 if ( $op === 'in' && ! in_array( $val, array_map( 'strval', (array) $rhs ), true ) ) return false;
             } elseif ( $val !== (string) $rule ) {
                 return false;

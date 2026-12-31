@@ -168,7 +168,7 @@ $definition = [
     ] ),
     $Q( 'Wat zijn de rechten en plichten van de toegetreden leden?', [
         't_rules'         => $S( 'Naleving intern reglement verplicht', $yn, 'yes' ),
-        'club_rules'      => $S( 'Heeft de vzw een clubreglement?', $yn, 'no' ),
+        'club_rules'      => $S( 'Heeft de vzw een extra clubreglement?', $yn, 'no' ),
         'club_rules_name' => $T( 'Naam clubreglement', 'clubreglement' ) + [ 'show_if' => [ 'club_rules' => 'yes' ] ],
         't_rights'        => $L( 'Aanvullende rechten en plichten (één per lijn)' ),
     ], [
@@ -363,8 +363,8 @@ $definition = [
     $Q( 'Wanneer en hoe wordt het bestuursorgaan opgeroepen?', [
         'ask'     => $S( 'Verzoek richten aan', [ 'de voorzitter' => 'Voorzitter', 'de secretaris' => 'Secretaris' ] ),
         'caller'  => $T( 'Wie roept samen (leeg = niet opnemen)', 'de voorzitter' ),
-        'b_term'  => $N( 'Termijn in dagen (0 = niet opnemen)', 0, 1 ),
-        'b_send'  => $S( 'Oproeping', [ '' => 'Niet opnemen' ] + $send ),
+        'b_term'  => $N( 'Termijn in dagen (0 = geen termijn)', 0, 1 ) + [ 'show_if' => [ 'caller' => [ 'notempty' ] ] ],
+        'b_send'  => $S( 'Oproeping', [ '' => 'Niet opnemen' ] + $send ) + [ 'show_if' => [ 'caller' => [ 'notempty' ] ] ],
         'agenda'  => $T( 'Wie stelt de agenda op (leeg = niet opnemen)' ),
     ], [ 'b_oproeping' => $A( 'Vergaderingen van het bestuursorgaan', fn( $a ) => $par(
         "Het bestuursorgaan vergadert zo vaak als het belang van de vzw vereist en wanneer een bestuurder erom vraagt bij {$a['ask']}.",
