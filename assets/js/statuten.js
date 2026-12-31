@@ -227,7 +227,8 @@
         if (!form) return;
         const text = box.querySelector('.vzw-text');
         const base = box.querySelector('.vzw-base');
-        if (!text || !base) return;
+        const shownBase = box.querySelector('.vzw-shown-base');
+        if (!text || !base || !shownBase) return;
         const clean = text.value === text.defaultValue;
 
         const data = new FormData(form);
@@ -243,7 +244,7 @@
         const d = res.data;
 
         box.querySelector('.vzw-inactive').hidden = d.active;
-        text.disabled = base.disabled = !d.active;
+        text.disabled = base.disabled = shownBase.disabled = !d.active;
         const summary = box.querySelector('summary');
         const own = summary.querySelector('em');
         summary.textContent = d.active ? `Artikel ${d.nr}. ${box.dataset.title}` : `${box.dataset.title} (niet opgenomen)`;
@@ -257,6 +258,7 @@
         if (!d.own && clean && text.value === text.defaultValue) {
             text.value = text.defaultValue = d.generated;
             base.value = d.base;
+            shownBase.value = d.shown_base;
         }
         // only worth showing next to a text that differs from it
         standard.hidden = !d.own && text.value === d.generated;

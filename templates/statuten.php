@@ -150,8 +150,9 @@ $open = function ( string $do, int $id = 0 ) {
                     $it     = $items[ $key ] ?? null;
                     $own    = isset( $v->overrides[ $key ] );
                     $stale  = $it && $it['stale'];
-                    $text   = $it['text'] ?? '';
-                    $hash   = $own ? $v->overrides[ $key ]['base'] : md5( $text );
+                    $text   = $it['shown'] ?? '';
+                    $hash   = $own ? $v->overrides[ $key ]['base'] : md5( $it['generated'] ?? '' );
+                    $shown_hash = md5( $it['generated_shown'] ?? '' );
                     $wvv    = Statuten::WVV_LINKS[ $key ] ?? '';
                     ?>
                     <details class="vzw-article" data-key="<?php echo esc_attr( $key ); ?>" data-title="<?php echo esc_attr( $art['title'] ); ?>" <?php echo $stale ? 'open' : ''; ?>>
@@ -165,11 +166,12 @@ $open = function ( string $do, int $id = 0 ) {
                             <p><label><input type="checkbox" name="reviewed[<?php echo esc_attr( $key ); ?>]" value="1"> Nagekeken, mijn tekst behouden (verbergt deze melding na opslaan)</label></p>
                         </div>
                         <input type="hidden" class="vzw-base" name="base[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $hash ); ?>" <?php disabled( ! $it ); ?>>
+                        <input type="hidden" class="vzw-shown-base" name="shown_base[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $shown_hash ); ?>" <?php disabled( ! $it ); ?>>
                         <textarea class="vzw-text large-text" name="text[<?php echo esc_attr( $key ); ?>]" rows="7" <?php disabled( ! $it ); ?>><?php echo esc_textarea( $text ); ?></textarea>
                         <p class="description" <?php echo ( $own && $it ) ? '' : 'hidden'; ?>>Maak leeg en bewaar om terug te keren naar de standaardtekst.</p>
                         <div class="vzw-standard" <?php echo ( $own && $it ) ? '' : 'hidden'; ?>>
                             <p><strong>Standaardtekst</strong></p>
-                            <p class="vzw-generated description" style="white-space:pre-wrap"><?php echo esc_html( $it['generated'] ?? '' ); ?></p>
+                            <p class="vzw-generated description" style="white-space:pre-wrap"><?php echo esc_html( $it['generated_shown'] ?? '' ); ?></p>
                         </div>
                     </details>
                 <?php endforeach; ?>

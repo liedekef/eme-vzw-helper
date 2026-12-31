@@ -138,9 +138,15 @@ class Statuten {
             unset( $item );
             $out[ $ckey ] = $list;
         }
+        $resolve = static fn( string $text ): string => preg_replace_callback(
+            '/\{art:([a-z0-9_]+)\}/',
+            fn( $m ) => (string) ( $nrs[ $m[1] ] ?? '?' ),
+            $text
+        );
         foreach ( $out as &$list ) {
             foreach ( $list as &$item ) {
-                $item['shown'] = preg_replace_callback( '/\{art:([a-z0-9_]+)\}/', fn( $m ) => (string) ( $nrs[ $m[1] ] ?? '?' ), $item['text'] );
+                $item['shown']           = $resolve( $item['text'] );
+                $item['generated_shown'] = $resolve( $item['generated'] );
             }
         }
         return $out;
@@ -239,8 +245,9 @@ class Statuten {
                 'nr'        => $item['nr'],
                 'own'       => isset( $v->overrides[ $key ] ),
                 'stale'     => $item['stale'],
-                'generated' => $item['generated'],
-                'base'      => md5( $item['generated'] ),
+                'generated'  => $item['generated_shown'],
+                'base'       => md5( $item['generated'] ),
+                'shown_base' => md5( $item['generated_shown'] ),
             ] );
         }
         wp_send_json_success( [ 'active' => false ] );
@@ -270,16 +277,20 @@ class Statuten {
         global $wpdb;
         $def = self::definition()[ $chapter ];
         self::apply_answers( $v, $chapter, $post );
+        $current = array_column( self::build( $v )[ $chapter ], null, 'key' );
         foreach ( $def['questions'] as $q ) {
             foreach ( array_keys( $q['articles'] ) as $key ) {
                 if ( ! isset( $post['text'][ $key ], $post['base'][ $key ] ) ) continue;
                 $text = self::clean( $post['text'][ $key ] );
                 $base = sanitize_key( $post['base'][ $key ] );
                 // empty, or untouched generated text => keep following the template
-                if ( $text === '' || md5( $text ) === $base ) {
+                $shown_base = sanitize_key( $post['shown_base'][ $key ] ?? '' );
+                if ( $text === '' || ( $shown_base && md5( $text ) === $shown_base ) || ( isset( $current[ $key ] ) && $text === $current[ $key ]['generated_shown'] ) ) {
                     unset( $v->overrides[ $key ] );
                     continue;
                 }
+                // The editor shows resolved article numbers; preserve an unchanged override in its stored form.
+                if ( isset( $v->overrides[ $key ], $current[ $key ] ) && $text === $current[ $key ]['shown'] ) continue;
                 $v->overrides[ $key ] = [ 'text' => $text, 'base' => $base ];
             }
         }
