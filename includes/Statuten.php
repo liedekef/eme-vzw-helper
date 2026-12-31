@@ -181,7 +181,7 @@ class Statuten {
             }
             return $nf->format( $num );
         }
-        $roman = [ 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII' ];
+        $roman = [ 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV' ];
         return $roman[ $num - 1 ] ?? (string) $num;
     }
 
