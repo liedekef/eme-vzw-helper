@@ -61,13 +61,29 @@ $definition = [
             : 'De vzw is opgericht voor onbepaalde duur en kan op elk ogenblik ontbonden worden.' ) ) ] ),
 ] ],
 
+'reglementen' => [ 'title' => 'Reglementen', 'settings_only' => true, 'questions' => [
+    $Q( 'Intern reglement en clubreglement', [
+        'rules'           => $S( 'Mag het bestuursorgaan een intern reglement uitvaardigen?', $yn, 'yes' ),
+        'rules_date'      => $D( 'Datum van de laatst goedgekeurde versie van het intern reglement (inclusief eventueel clubreglement, optioneel)' ) + [ 'show_if' => [ 'rules' => 'yes' ] ],
+        'club_rules'      => $S( 'Heeft de vzw een extra clubreglement (voor toegetreden leden)?', $yn, 'no' ) + [ 'show_if' => [ 'rules' => 'yes' ] ],
+        'club_rules_name' => $T( 'Naam clubreglement', 'clubreglement' ) + [ 'show_if' => [ 'rules' => 'yes', 'club_rules' => 'yes' ] ],
+    ], [], [
+        'title'      => 'Intern reglement en clubreglement',
+        'paragraphs' => [
+            'Het bestuursorgaan kan een intern reglement alleen uitvaardigen als de statuten daartoe de machtiging geven (art. 2:59 WVV). Het intern reglement en elke wijziging daarvan worden aan de leden meegedeeld overeenkomstig artikel 2:32 WVV of ter beschikking gesteld op de website van de vereniging.',
+            'Een clubreglement voor toegetreden leden maakt integraal deel uit van het intern reglement. De rechten en plichten van toegetreden leden moeten uitsluitend in de statuten staan (art. 9:3 §2 WVV); het clubreglement kan alleen praktische regels uitwerken.',
+            'De datum is optioneel. Laat je ze leeg, dan verwijzen de statuten algemeen naar de laatst goedgekeurde versie op de website en op de zetel.',
+        ],
+    ] ),
+] ],
+
 'leden' => [ 'title' => 'Leden', 'questions' => [
     $Q( "Telt de vzw enkel werkende leden of ook toegetreden leden?", [ 'associates' => $S( 'Ook toegetreden leden', $yn, 'no' ) ], [
         'soorten' => $A( 'Soorten leden', fn( $a ) => $a['associates'] === 'yes' ? "De vzw telt werkende leden (hierna 'leden') en toegetreden leden." : "De vzw telt enkel werkende leden (hierna 'leden'). Er zijn geen toegetreden leden." ) ], [
         'title'      => 'Werkende leden en toegetreden leden',
         'paragraphs' => [
             '<strong>Werkende leden:</strong> Deze groep wordt ook wel de “gewone leden”, “vaste leden” of “effectieve leden” genoemd. De officiële benaming in de nieuwe wetgeving is gewoon “leden”. Deze groep heeft stemrecht in de algemene vergadering. Het zijn deze leden die moeten bijgehouden worden in het ledenregister. De rechten en plichten van de leden worden enerzijds bepaald door de statuten van de vzw en anderzijds de wetgeving. Het zijn tevens ook de statuten die bepalen wie een werkend lid kan worden van de vzw. Indien er in de statuten niets specifiek geschreven staat, dan heeft het bestuursorgaan zelf de vrijheid om de leden te benoemen.',
-            '<strong>Toegetreden leden:</strong> Dit zijn leden die zich bij de vzw hebben aangesloten met de bedoeling actief deel te nemen aan wat de vereniging organiseert of aanbiedt. In dit geval zijn de toegetreden leden van een voetbalclub, bijvoorbeeld de spelers die komen spelen in de club. Het is mogelijk dat deze leden wel lidgeld betalen. De toegetreden leden hebben GEEN stemrecht in de algemene vergadering en moeten niet in het ledenregister worden opgenomen. Hun rechten en plichten moeten uitsluitend in de statuten worden bepaald (art. 9:3 §2 WVV); een intern reglement of clubreglement volstaat daarvoor niet.',
+            '<strong>Toegetreden leden:</strong> Dit zijn leden die zich bij de vzw hebben aangesloten met de bedoeling actief deel te nemen aan wat de vereniging organiseert of aanbiedt. In dit geval zijn de toegetreden leden van een voetbalclub, bijvoorbeeld de spelers die komen spelen in de club. Het is mogelijk dat deze leden wel lidgeld betalen. De toegetreden leden hebben GEEN stemrecht in de algemene vergadering en moeten niet in het ledenregister worden opgenomen. Hun rechten en plichten moeten uitsluitend in de statuten worden bepaald (art. 9:3 §2 WVV); een intern reglement (met inbegrip van een eventueel clubreglement) volstaat daarvoor niet.',
         ],
     ] ),
     $Q( 'Hoeveel leden telt de vzw?', [ 'min_members' => $N( 'Minimum aantal leden', 2, 3 ) ], [
@@ -82,12 +98,15 @@ $definition = [
     ], [ 'toetreding' => $A( 'Toetreding van leden', fn( $a ) => $par(
         "{$a['who']} kan zich kandidaat stellen als lid en dient daartoe {$a['apply']} een aanvraag in bij het bestuursorgaan.",
         $list( 'De voorwaarden om als lid toe te treden zijn:', $a['conditions'] ),
-        'Door toe te treden onderschrijven leden de statuten en het {reglement}, met inbegrip van latere wijzigingen.',
+        ( $a['rules'] ?? 'yes' ) === 'yes'
+            ? 'Door toe te treden onderschrijven leden de statuten en het intern reglement, met inbegrip van latere wijzigingen.'
+            : 'Door toe te treden onderschrijven leden de statuten, met inbegrip van latere wijzigingen.',
         ucfirst( $a['admit_by'] ) . ' beslist op de eerstvolgende vergadering over de aanvaarding. ' . ( $a['motivate'] === 'yes' ? 'Een weigering wordt gemotiveerd.' : 'Deze beslissing moet niet gemotiveerd worden.' ) . ' Tegen de beslissing is geen beroep mogelijk.',
         $a['reapply'] > 0 ? "Na een weigering kan een nieuwe aanvraag pas na {$a['reapply']} maanden worden ingediend." : '' ) ) ] ),
     $Q( 'Wat zijn de rechten en plichten van de leden?', [ 'extra_rights' => $L( 'Extra rechten (één per lijn)' ), 'extra_duties' => $L( 'Extra plichten (één per lijn)' ) ], [
         'rechten' => $A( 'Rechten en plichten van leden', fn( $a ) => $par(
             'Leden hebben de rechten en plichten die in het Wetboek van vennootschappen en verenigingen (WVV) en in deze statuten zijn vastgelegd.',
+            ( $a['rules'] ?? 'yes' ) === 'yes' ? 'De leden zijn verplicht de statuten en het intern reglement na te leven.' : '',
             $list( 'Leden hebben daarnaast de volgende rechten:', $a['extra_rights'] ),
             $list( 'Leden hebben daarnaast de volgende plichten:', $a['extra_duties'] ),
             'Het bestuursorgaan houdt op de zetel een ledenregister bij, eventueel in elektronische vorm. Elk lid kan het register daar raadplegen na een schriftelijk verzoek aan het bestuursorgaan, met wie datum en uur worden afgesproken. Het register wordt niet verplaatst.' ) ) ] ),
@@ -134,9 +153,10 @@ $definition = [
     ], [ 't_toetreding' => $A( 'Toetreding van toegetreden leden', function ( $a ) use ( $par, $list, $join ) {
         if ( $a['associates'] !== 'yes' ) return '';
         $who  = [ 'natural' => 'Enkel natuurlijke personen kunnen toegetreden lid worden.', 'legal' => 'Enkel rechtspersonen kunnen toegetreden lid worden.', 'both' => 'Natuurlijke personen en rechtspersonen kunnen toegetreden lid worden.' ][ $a['t_who'] ?? 'both' ];
-        $docs = [ 'deze statuten' ];
-        if ( ( $a['t_rules'] ?? 'yes' ) === 'yes' ) $docs[] = 'het {reglement}';
-        if ( ( $a['club_rules'] ?? 'no' ) === 'yes' ) $docs[] = 'het {clubreglement}';
+        $rules = ( $a['rules'] ?? 'yes' ) === 'yes';
+        $club  = $rules && ( $a['club_rules'] ?? 'no' ) === 'yes';
+        $docs  = [ 'deze statuten' ];
+        if ( $rules ) $docs[] = 'het intern reglement' . ( $club ? ', met inbegrip van het {clubreglement}' : '' );
         $docs = $join( $docs );
         if ( ( $a['t_admission'] ?? 'application' ) === 'automatic' ) {
             $how     = [ 'website' => 'via de website van de vereniging', 'email' => 'per e-mail', 'written' => 'schriftelijk' ][ $a['t_registration'] ?? 'website' ];
@@ -160,32 +180,28 @@ $definition = [
     } ) ], [
         'title'      => 'Toegetreden leden en het WVV',
         'paragraphs' => [
-            'De statuten bepalen onder welke voorwaarden iemand toegetreden lid is en welke rechten en plichten hij heeft. Die rechten en plichten moeten uitsluitend in de statuten staan (art. 9:3 §2 WVV); een intern reglement of clubreglement volstaat daarvoor niet.',
+            'De statuten bepalen onder welke voorwaarden iemand toegetreden lid is en welke rechten en plichten hij heeft. Die rechten en plichten moeten uitsluitend in de statuten staan (art. 9:3 §2 WVV); een intern reglement (met inbegrip van een eventueel clubreglement) volstaat daarvoor niet.',
             'Toegetreden leden hebben geen stemrecht, maken geen deel uit van de algemene vergadering en hoeven niet in het ledenregister te worden opgenomen.',
             'Automatische toetreding via inschrijving en betaling is toegelaten: de statuten kunnen de toetredingsvoorwaarden en -formaliteiten zelf bepalen, zonder beslissing van het bestuursorgaan.',
             'Een termijn van bijvoorbeeld 12 maanden die van rechtswege eindigt en enkel door betaling wordt verlengd, moet in de statuten staan.',
         ],
     ] ),
     $Q( 'Wat zijn de rechten en plichten van de toegetreden leden?', [
-        't_rules'         => $S( 'Naleving intern reglement verplicht', $yn, 'yes' ),
-        'club_rules'      => $S( 'Heeft de vzw een extra clubreglement?', $yn, 'no' ),
-        'club_rules_name' => $T( 'Naam clubreglement', 'clubreglement' ) + [ 'show_if' => [ 'club_rules' => 'yes' ] ],
-        't_rights'        => $L( 'Aanvullende rechten en plichten (één per lijn)' ),
+        't_rights' => $L( 'Aanvullende rechten en plichten (één per lijn)' ),
     ], [
         't_rechten' => $A( 'Rechten en plichten van toegetreden leden', function ( $a ) use ( $par, $list ) {
             if ( $a['associates'] !== 'yes' ) return '';
-            $obligations = [];
-            if ( ( $a['t_rules'] ?? 'yes' ) === 'yes' ) {
-                $obligations[] = 'De toegetreden leden zijn verplicht de statuten en het {reglement} na te leven.'
-                    . ( ( $a['club_rules'] ?? 'no' ) === 'yes' ? '' : ' Het {reglement} bevat de praktische regels over de organisatie van de activiteiten, het gebruik van de infrastructuur, de veiligheid en het gedrag van de leden.' );
-            }
-            if ( ( $a['club_rules'] ?? 'no' ) === 'yes' ) {
-                $obligations[] = ( $obligations ? 'Zij zijn eveneens verplicht' : 'De toegetreden leden zijn verplicht' )
-                    . ' het {clubreglement} na te leven. Het {clubreglement} bevat de praktische regels over de organisatie van de activiteiten, het gebruik van de infrastructuur, de veiligheid en het gedrag van de leden.';
-            }
+            $rules       = ( $a['rules'] ?? 'yes' ) === 'yes';
+            $club        = $rules && ( $a['club_rules'] ?? 'no' ) === 'yes';
+            $obligations = $rules
+                ? 'De toegetreden leden zijn verplicht de statuten en het intern reglement na te leven. '
+                    . ( $club
+                        ? 'Het {clubreglement} maakt integraal deel uit van het intern reglement en bevat de praktische regels over de organisatie van de activiteiten, het gebruik van de infrastructuur, de veiligheid en het gedrag van de leden.'
+                        : 'Het intern reglement bevat de praktische regels over de organisatie van de activiteiten, het gebruik van de infrastructuur, de veiligheid en het gedrag van de leden.' )
+                : '';
             return $par(
                 'Toegetreden leden hebben geen stemrecht en hebben uitsluitend de rechten en plichten die in deze statuten zijn bepaald.',
-                implode( ' ', $obligations ),
+                $obligations,
                 $list( 'Het gaat daarnaast om:', $a['t_rights'] )
             );
         } ) ] ),
@@ -231,8 +247,7 @@ $definition = [
         if ( ( $a['t_board_end'] ?? 'breach' ) === 'breach' ) {
             $notice      = (int) ( $a['t_board_notice'] ?? 0 );
             $obligations = 'zijn verplichtingen uit deze statuten';
-            if ( ( $a['t_rules'] ?? 'yes' ) === 'yes' ) $obligations .= ' of het {reglement}';
-            if ( ( $a['club_rules'] ?? 'no' ) === 'yes' ) $obligations .= ' of het {clubreglement}';
+            if ( ( $a['rules'] ?? 'yes' ) === 'yes' ) $obligations .= ' of het intern reglement';
             $p[]         = "Het bestuursorgaan kan het lidmaatschap van een toegetreden lid beëindigen indien het lid {$obligations} niet nakomt, niet langer voldoet aan de voorwaarden om toegetreden lid te zijn, of het goede verloop van de activiteiten ernstig verstoort. De beslissing wordt schriftelijk en gemotiveerd meegedeeld" . ( $notice > 0 ? " en gaat in na een opzegtermijn van {$notice} " . ( $notice === 1 ? 'dag' : 'dagen' ) . '.' : ' en gaat onmiddellijk in.' );
         } elseif ( ( $a['t_board_end'] ?? 'breach' ) === 'anytime' ) {
             $p[] = 'Het bestuursorgaan kan het lidmaatschap van een toegetreden lid op elk moment beëindigen.';
@@ -331,9 +346,6 @@ $definition = [
         'b_cooptatie' => $A( 'Coöptatie', fn( $a ) => $a['coopt'] === 'yes' ? 'Valt een mandaat voortijdig open, dan kunnen de overblijvende bestuurders een nieuwe bestuurder coöpteren. De eerstvolgende algemene vergadering moet dit bevestigen. Bij bevestiging doet de bestuurder het mandaat van zijn voorganger uit, tenzij de algemene vergadering anders beslist. Zonder bevestiging eindigt het mandaat na die vergadering.' : '' ) ] ),
     $Q( 'Wat zijn de bevoegdheden van het bestuursorgaan?', [
         'limits'     => $L( 'Interne beperkingen, enkel met toestemming van de AV (één per lijn)' ),
-        'rules'      => $S( 'Mag een intern reglement uitvaardigen', $yn, 'yes' ),
-        'rules_name' => $T( 'Naam intern reglement', 'intern reglement' ) + [ 'show_if' => [ 'rules' => 'yes' ] ],
-        'rules_date' => $D( 'Datum van het huidige intern reglement / clubreglement (kan leeg, lees dan zeker het relevante artikel na)' ),
         'signers'    => $N( 'Vertegenwoordiging door hoeveel bestuurders samen (1 = alleen)', 1, 1 ),
         'ext_limits' => $L( 'Beperkingen op de vertegenwoordiging (één per lijn)' ),
     ], [
@@ -342,18 +354,21 @@ $definition = [
             $list( 'Enkel met toestemming van de algemene vergadering kan het beslissen over:', $a['limits'] ),
             trim( $a['limits'] ) ? 'Deze beperkingen kunnen niet aan derden worden tegengeworpen.' : '' ) ),
         'b_reglement' => $A( 'Reglementen', function ( $a ) use ( $par, $date ) {
-            if ( $a['rules'] !== 'yes' ) return '';
-            $club    = ( $a['club_rules'] ?? 'no' ) === 'yes';
-            $docs    = 'een {reglement}' . ( $club ? ' en een {clubreglement}' : '' );
-            $pronoun = $club ? 'Zij' : 'Het';
-            $subject = $club ? 'De reglementen' : 'Het reglement';
-            $version = $club ? 'De laatst goedgekeurde versies van de reglementen' : 'De laatst goedgekeurde versie van het {reglement}';
-            $verb    = $club ? 'zijn' : 'is';
-            $lie     = $club ? 'liggen' : 'ligt';
-            return $par(
-                "Het bestuursorgaan kan {$docs} uitvaardigen. {$pronoun} " . ( $club ? 'mogen' : 'mag' ) . " niet strijdig zijn met de wet of de statuten. {$subject} en elke wijziging worden aan de leden meegedeeld overeenkomstig artikel 2:32 WVV.",
-                $a['rules_date'] ? 'De laatst goedgekeurde versie dateert van ' . $date( $a['rules_date'] ) . '.' : "{$version}, met vermelding van de datum van goedkeuring, {$verb} gepubliceerd op de website van de vereniging en {$lie} ter inzage op de zetel. De vzw brengt alle leden en toegetreden leden op de hoogte van elke wijziging."
-            );
+            if ( ( $a['rules'] ?? 'yes' ) !== 'yes' ) return '';
+            $club    = ( $a['associates'] ?? 'no' ) === 'yes' && ( $a['club_rules'] ?? 'no' ) === 'yes';
+            $doc     = 'het intern reglement' . ( $club ? ' (met inbegrip van het {clubreglement})' : '' );
+            $subject = 'Het intern reglement' . ( $club ? ' (met inbegrip van het {clubreglement})' : '' ) . ' en elke wijziging daarvan';
+            $p       = [
+                'Het bestuursorgaan is gemachtigd om een intern reglement uit te vaardigen.'
+                    . ( $club ? ' Het kan daarbij een extra clubreglement voor de toegetreden leden vaststellen; dat clubreglement maakt integraal deel uit van het intern reglement.' : '' ),
+                $subject . ' worden aan de leden meegedeeld overeenkomstig artikel 2:32 WVV of ter beschikking gesteld op de website van de vereniging. Het intern reglement mag niet strijdig zijn met dwingende wetsbepalingen of deze statuten en bevat geen bepalingen over materies waarvoor het WVV een statutaire bepaling vereist. Het intern reglement is bindend voor de leden.',
+            ];
+            $version = 'De statuten verwijzen naar de laatst goedgekeurde versie van ' . $doc;
+            $p[]     = $a['rules_date']
+                ? $version . ', die dateert van ' . $date( $a['rules_date'] ) . ' en die op de website van de vereniging is gepubliceerd en ter inzage ligt op de zetel.'
+                : $version . ', die met vermelding van de datum van goedkeuring op de website van de vereniging is gepubliceerd en ter inzage ligt op de zetel.';
+            $p[]     = 'Het bestuursorgaan kan deze verwijzing in de statuten aanpassen en openbaar maken.';
+            return $par( ...$p );
         } ),
         'b_vertegenwoordiging' => $A( 'Vertegenwoordiging', fn( $a ) => $par(
             'Het bestuursorgaan vertegenwoordigt als college de vzw in en buiten rechte. Daarnaast wordt de vzw geldig vertegenwoordigd door ' . ( $a['signers'] > 1 ? "{$a['signers']} bestuurders die gezamenlijk handelen." : 'één bestuurder die alleen handelt.' ),
@@ -457,7 +472,7 @@ $examples = [
     'extra_duties' => "bv. het intern reglement naleven\njaarlijks helpen op een activiteit\nde lidmaatschapsbijdrage betalen",
     'auto_end' => "bv. de bijdrage niet betaald binnen een maand na een aanmaning\nniet langer voldoen aan de toetredingsvoorwaarden",
     'claim_exception' => "bv. een door een oprichter uitgeleend goed wordt in natura teruggegeven",
-    't_conditions' => "bv. akkoord gaan met de statuten en de reglementen\nhet inschrijvingsformulier invullen\nde bijdrage betalen",
+    't_conditions' => "bv. akkoord gaan met de statuten en het intern reglement\nhet inschrijvingsformulier invullen\nde bijdrage betalen",
     't_rights' => "bv. deelnemen aan de activiteiten\ngebruik van het terrein\ntoegang tot de accommodatie",
     't_auto_end' => "bv. de bijdrage niet betaald binnen een maand na een aanmaning\nniet langer voldoen aan de toetredingsvoorwaarden",
     't_term' => "bv. 12",

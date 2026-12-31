@@ -32,7 +32,7 @@ class Statuten {
         'b_samenstelling'       => '9-5',
         'b_cooptatie'           => '9-6',
         'b_bevoegdheden'        => '9-7',
-        'b_reglement'           => '2-32',
+        'b_reglement'           => '2-59',
         'b_vertegenwoordiging'  => '9-7',
         'b_stemming'            => '9-9',
         'b_belang'              => '9-8',
@@ -105,6 +105,7 @@ class Statuten {
         $nrs  = [];
         $nr   = 0;
         foreach ( self::definition() as $ckey => $chapter ) {
+            if ( ! empty( $chapter['settings_only'] ) ) continue;
             $list = [];
             foreach ( $chapter['questions'] as $q ) {
                 foreach ( $q['articles'] as $key => $art ) {
@@ -139,7 +140,6 @@ class Statuten {
             $out[ $ckey ] = $list;
         }
         $terms = [
-            '{reglement}'     => trim( (string) ( $a['rules_name'] ?? '' ) ) ?: 'intern reglement',
             '{clubreglement}' => trim( (string) ( $a['club_rules_name'] ?? '' ) ) ?: 'clubreglement',
         ];
         $resolve = static function ( string $text ) use ( $nrs, $terms ): string {

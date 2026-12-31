@@ -179,6 +179,7 @@ $open = function ( string $do, int $id = 0 ) {
             </div>
         <?php endforeach; ?>
 
+        <?php if ( empty( $def[ $tab ]['settings_only'] ) ) : ?>
         <div class="card" style="max-width:none">
             <h2>Eigen artikels</h2>
             <?php
@@ -202,6 +203,7 @@ $open = function ( string $do, int $id = 0 ) {
                 </fieldset>
             <?php endforeach; ?>
         </div>
+        <?php endif; ?>
         <p><button class="button button-primary">Opslaan</button></p>
         </fieldset>
         </form>
