@@ -138,11 +138,18 @@ class Statuten {
             unset( $item );
             $out[ $ckey ] = $list;
         }
-        $resolve = static fn( string $text ): string => preg_replace_callback(
-            '/\{art:([a-z0-9_]+)\}/',
-            fn( $m ) => (string) ( $nrs[ $m[1] ] ?? '?' ),
-            $text
-        );
+        $terms = [
+            '{reglement}'     => trim( (string) ( $a['rules_name'] ?? '' ) ) ?: 'intern reglement',
+            '{clubreglement}' => trim( (string) ( $a['club_rules_name'] ?? '' ) ) ?: 'clubreglement',
+        ];
+        $resolve = static function ( string $text ) use ( $nrs, $terms ): string {
+            $text = preg_replace_callback(
+                '/\{art:([a-z0-9_]+)\}/',
+                static fn( $m ) => (string) ( $nrs[ $m[1] ] ?? '?' ),
+                $text
+            );
+            return strtr( $text, $terms );
+        };
         foreach ( $out as &$list ) {
             foreach ( $list as &$item ) {
                 $item['shown']           = $resolve( $item['text'] );
