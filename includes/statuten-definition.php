@@ -117,7 +117,7 @@ $definition = [
         'no_claim'        => $S( 'Uitdrukkelijk opnemen', $yn, 'yes' ),
         'claim_exception' => $T( 'Uitzondering voor teruggave van een inbreng (optioneel, laat juridisch nakijken)' ),
     ], [ 'bezit' => $A( 'Geen rechten op het bezit van de vzw', fn( $a ) => $a['no_claim'] === 'yes' ? $par(
-        'Leden en toegetreden leden, alsook hun erfgenamen of rechtverkrijgenden, kunnen geen aanspraak maken op het bezit van de vzw en kunnen betaalde bijdragen niet terugvorderen. Dit geldt tijdens het lidmaatschap, bij het einde ervan en bij ontbinding van de vzw.',
+        'Leden en toegetreden leden, alsook hun erfgenamen of rechtverkrijgenden, kunnen geen aanspraak maken op het bezit van de vzw en kunnen betaalde bijdragen niet terugvorderen' . ( $a['associates'] === 'yes' && ( $a['t_refund'] ?? 'no' ) === 'force' ? ', behoudens de terugbetaling bij overmacht zoals bepaald in artikel {art:t_einde}' : '' ) . '. Dit geldt tijdens het lidmaatschap, bij het einde ervan en bij ontbinding van de vzw.',
         $a['claim_exception'] ? "Uitzondering: {$a['claim_exception']}" : '' ) : '' ) ] ),
 ] ],
 
@@ -183,6 +183,7 @@ $definition = [
         't_reminder'       => $N( 'Verwittiging vóór einde termijn, dagen vooraf (0 = geen)', 0, 30 ) + [ 'show_if' => [ 't_term' => [ 'gt', 0 ] ] ],
         't_board_end'      => $S( 'Bestuursorgaan kan lidmaatschap beëindigen', [ 'breach' => 'Ja, bij niet-nakoming verplichtingen of verstoring werking', 'anytime' => 'Ja, op elk moment', 'no' => 'Nee' ], 'breach' ),
         't_board_notice'   => $N( 'Opzegtermijn bij beëindiging door bestuur, dagen (0 = onmiddellijk)', 0, 0 ) + [ 'show_if' => [ 't_board_end' => 'breach' ] ],
+        't_refund'         => $S( 'Terugbetaling van de bijdrage bij overmacht', [ 'no' => 'Nee', 'force' => 'Ja, pro rata' ], 'no' ),
         't_auto_end'       => $L( 'Automatisch einde in deze gevallen (één per lijn, optioneel)' ),
     ], [ 't_einde' => $A( 'Duur en einde van het toegetreden lidmaatschap', function ( $a ) use ( $par, $list ) {
         if ( $a['associates'] !== 'yes' ) return '';
@@ -205,7 +206,9 @@ $definition = [
         } else {
             $p[] = 'Het lidmaatschap van een toegetreden lid is van onbepaalde duur.';
         }
-        $p[] = 'Elk toegetreden lid kan op elk moment uittreden uit de vzw door zijn ontslag per brief of e-mail aan het bestuursorgaan bekend te maken. Betaalde bijdragen worden niet terugbetaald.';
+        $p[] = 'Elk toegetreden lid kan op elk moment uittreden uit de vzw door zijn ontslag per brief of e-mail aan het bestuursorgaan bekend te maken. ' . ( ( $a['t_refund'] ?? 'no' ) === 'force'
+            ? 'Betaalde bijdragen worden niet terugbetaald, behalve pro rata in geval van overmacht. Het bestuursorgaan beoordeelt of er sprake is van overmacht.'
+            : 'Betaalde bijdragen worden niet terugbetaald.' );
         if ( ( $a['t_board_end'] ?? 'breach' ) === 'breach' ) {
             $notice      = (int) ( $a['t_board_notice'] ?? 0 );
             $obligations = 'zijn verplichtingen uit deze statuten' . ( ( $a['t_rules'] ?? 'yes' ) === 'yes' ? ' of het intern reglement' : '' );
@@ -318,7 +321,7 @@ $definition = [
             trim( $a['limits'] ) ? 'Deze beperkingen kunnen niet aan derden worden tegengeworpen.' : '' ) ),
         'b_reglement' => $A( 'Intern reglement', fn( $a ) => $a['rules'] !== 'yes' ? '' : $par(
             'Het bestuursorgaan kan een intern reglement uitvaardigen. Het mag niet strijdig zijn met de wet of de statuten. Het reglement en elke wijziging worden aan de leden meegedeeld overeenkomstig artikel 2:32 WVV.',
-            $a['rules_date'] ? 'De laatst goedgekeurde versie dateert van ' . $date( $a['rules_date'] ) . '.' : '' ) ),
+            $a['rules_date'] ? 'De laatst goedgekeurde versie dateert van ' . $date( $a['rules_date'] ) . '.' : 'De laatst goedgekeurde versie van het intern reglement, met vermelding van de datum van goedkeuring, is gepubliceerd op de website van de vereniging en ligt ter inzage op de zetel. De vzw brengt alle leden en toegetreden leden op de hoogte van elke wijziging.' ) ),
         'b_vertegenwoordiging' => $A( 'Vertegenwoordiging', fn( $a ) => $par(
             'Het bestuursorgaan vertegenwoordigt als college de vzw in en buiten rechte. Daarnaast wordt de vzw geldig vertegenwoordigd door ' . ( $a['signers'] > 1 ? "{$a['signers']} bestuurders die gezamenlijk handelen." : 'één bestuurder die alleen handelt.' ),
             $list( 'Intern geldt de toestemming van de algemene vergadering als voorwaarde voor:', $a['ext_limits'] ),
